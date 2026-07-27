@@ -73,25 +73,27 @@
             <input type="text" id="hiddenInput" class="hidden-input" autocomplete="off">
           </div>
 
-          <div class="numpad">
-            <div class="row">
-              <div class="key" data-k="7">7</div>
-              <div class="key" data-k="8">8</div>
-              <div class="key" data-k="9">9</div>
-            </div>
-            <div class="row">
-              <div class="key" data-k="4">4</div>
-              <div class="key" data-k="5">5</div>
-              <div class="key" data-k="6">6</div>
-            </div>
-            <div class="row">
-              <div class="key" data-k="1">1</div>
-              <div class="key" data-k="2">2</div>
-              <div class="key" data-k="3">3</div>
-            </div>
-            <div class="row">
-              <div class="key wide" data-k="0">0</div>
-              <div class="key" data-k=".">.</div>
+          <div class="numpad-wrapper">
+            <div class="numpad numpad-3d">
+              <div class="row">
+                <div class="key key-3d" data-k="7"><span>7</span></div>
+                <div class="key key-3d" data-k="8"><span>8</span></div>
+                <div class="key key-3d" data-k="9"><span>9</span></div>
+              </div>
+              <div class="row">
+                <div class="key key-3d" data-k="4"><span>4</span></div>
+                <div class="key key-3d" data-k="5"><span>5</span></div>
+                <div class="key key-3d" data-k="6"><span>6</span></div>
+              </div>
+              <div class="row">
+                <div class="key key-3d" data-k="1"><span>1</span></div>
+                <div class="key key-3d" data-k="2"><span>2</span></div>
+                <div class="key key-3d" data-k="3"><span>3</span></div>
+              </div>
+              <div class="row">
+                <div class="key key-3d wide" data-k="0"><span>0</span></div>
+                <div class="key key-3d" data-k="."><span>.</span></div>
+              </div>
             </div>
           </div>
         </div>
@@ -190,5 +192,6 @@
   </div>
 
   <script src="app.js"></script>
+  <div class="sound-toggle" id="soundToggle" title="开关音效">🔊</div>
 </body>
 </html>

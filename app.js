@@ -5,6 +5,120 @@
   var COURSE_KEY = 'bank_keypad_course';
   var TIME_PER_QUESTION = 20;
 
+  var Sound = {
+    ctx: null,
+    muted: false,
+
+    init: function() {
+      try {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      } catch(e) {
+        this.ctx = null;
+      }
+      this.muted = localStorage.getItem('bank_keypad_muted') === 'true';
+      this.updateToggle();
+    },
+
+    play: function(type) {
+      if (this.muted || !this.ctx) return;
+      try {
+        var ctx = this.ctx;
+        var oscillator = ctx.createOscillator();
+        var gainNode = ctx.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        var now = ctx.currentTime;
+
+        switch(type) {
+          case 'keypress':
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(800, now);
+            gainNode.gain.setValueAtTime(0.08, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            oscillator.start(now);
+            oscillator.stop(now + 0.08);
+            break;
+
+          case 'correct':
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(523, now);
+            oscillator.frequency.setValueAtTime(659, now + 0.1);
+            oscillator.frequency.setValueAtTime(784, now + 0.2);
+            gainNode.gain.setValueAtTime(0.12, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            oscillator.start(now);
+            oscillator.stop(now + 0.35);
+            break;
+
+          case 'wrong':
+            oscillator.type = 'square';
+            oscillator.frequency.setValueAtTime(200, now);
+            oscillator.frequency.setValueAtTime(150, now + 0.1);
+            gainNode.gain.setValueAtTime(0.08, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            oscillator.start(now);
+            oscillator.stop(now + 0.25);
+            break;
+
+          case 'timeout':
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.setValueAtTime(400, now);
+            oscillator.frequency.linearRampToValueAtTime(200, now + 0.3);
+            gainNode.gain.setValueAtTime(0.06, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            oscillator.start(now);
+            oscillator.stop(now + 0.35);
+            break;
+
+          case 'complete':
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(523, now);
+            oscillator.frequency.setValueAtTime(659, now + 0.15);
+            oscillator.frequency.setValueAtTime(784, now + 0.3);
+            oscillator.frequency.setValueAtTime(1047, now + 0.45);
+            gainNode.gain.setValueAtTime(0.15, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+            oscillator.start(now);
+            oscillator.stop(now + 0.7);
+            break;
+
+          case 'levelup':
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(784, now);
+            oscillator.frequency.setValueAtTime(988, now + 0.1);
+            oscillator.frequency.setValueAtTime(1175, now + 0.2);
+            oscillator.frequency.setValueAtTime(1568, now + 0.3);
+            gainNode.gain.setValueAtTime(0.15, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+            oscillator.start(now);
+            oscillator.stop(now + 0.5);
+            break;
+        }
+      } catch(e) {}
+    },
+
+    toggle: function() {
+      this.muted = !this.muted;
+      localStorage.setItem('bank_keypad_muted', this.muted);
+      this.updateToggle();
+    },
+
+    updateToggle: function() {
+      var el = document.getElementById('soundToggle');
+      if (el) {
+        el.textContent = this.muted ? '🔇' : '🔊';
+        el.classList.toggle('muted', this.muted);
+      }
+    },
+
+    resume: function() {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    }
+  };
+
   var COURSES = [
     {
       id: 1,
@@ -160,6 +274,7 @@
   };
 
   function init() {
+    Sound.init();
     bindEvents();
     renderLeaderboard();
     renderSummary();
@@ -210,6 +325,11 @@
       if (state.isRunning) {
         document.getElementById('hiddenInput').focus();
       }
+      Sound.resume();
+    });
+
+    document.getElementById('soundToggle').addEventListener('click', function() {
+      Sound.toggle();
     });
   }
 
@@ -391,6 +511,7 @@
     var targetClean = target.replace(/,/g, '');
     state.totalChars += targetClean.length;
     state.wrongCount++;
+    Sound.play('timeout');
     state.wrongQuestions.push({
       question: target,
       userAnswer: state.userInput || '(超时)',
@@ -452,13 +573,33 @@
     return state.mode;
   }
 
+  function animateKey(key) {
+    var el = document.querySelector('.key-3d[data-k="' + key + '"]');
+    if (el) {
+      el.classList.add('pressed');
+      setTimeout(function() { el.classList.remove('pressed'); }, 100);
+    }
+  }
+
+  function flashKey(key, type) {
+    var el = document.querySelector('.key-3d[data-k="' + key + '"]');
+    if (el) {
+      el.classList.add(type === 'correct' ? 'correct-flash' : 'wrong-flash');
+      setTimeout(function() {
+        el.classList.remove('correct-flash', 'wrong-flash');
+      }, 300);
+    }
+  }
+
   function handleKeyDown(e) {
     if (!state.isRunning) return;
 
     var effectiveMode = getEffectiveMode();
+    Sound.resume();
 
     if (e.key === 'Backspace') {
       e.preventDefault();
+      Sound.play('keypress');
       if (effectiveMode === 'exam' && state.wrongThisQuestion) return;
       state.userInput = state.userInput.slice(0, -1);
       if (state.userInput.length === 0) state.wrongThisQuestion = false;
@@ -471,11 +612,19 @@
     var allowed = ['0','1','2','3','4','5','6','7','8','9','.',' '];
     if (allowed.indexOf(e.key) !== -1) {
       e.preventDefault();
+      animateKey(e.key);
+      Sound.play('keypress');
       var target = state.questions[state.currentIndex];
       var targetClean = target.replace(/,/g, '');
       if (state.userInput.length < targetClean.length) {
         state.userInput += e.key;
         var pos = state.userInput.length - 1;
+
+        if (state.userInput[pos] === targetClean[pos]) {
+          flashKey(e.key, 'correct');
+        } else {
+          flashKey(e.key, 'wrong');
+        }
 
         if (effectiveMode === 'exam' && state.userInput[pos] !== targetClean[pos]) {
           state.wrongThisQuestion = true;
@@ -487,6 +636,7 @@
             userAnswer: state.userInput,
             reason: '输入错误'
           });
+          Sound.play('wrong');
           showSkipFeedback('输入错误');
           setTimeout(function() { nextQuestion(); }, 400);
           return;
@@ -509,8 +659,10 @@
       state.totalChars += targetClean.length;
       if (input === targetClean) {
         state.correctCount++;
+        Sound.play('correct');
       } else {
         state.wrongCount++;
+        Sound.play('wrong');
         state.wrongQuestions.push({
           question: target,
           userAnswer: input,
@@ -639,6 +791,7 @@
       createdAt: formatTime(new Date())
     };
 
+    Sound.play('complete');
     saveRecord(record);
     showResult(record);
   }
@@ -678,6 +831,7 @@
 
       var passHtml = '<div class="wrong-review" style="text-align:center">';
       if (passed) {
+        Sound.play('levelup');
         passHtml += '<h3 style="color:var(--success);font-size:18px">🎉 恭喜通过！</h3>';
         if (state.courseId < COURSES.length) {
           passHtml += '<p style="margin-top:8px">下一关已解锁：' + COURSES[state.courseId].title + '</p>';

@@ -230,42 +230,148 @@ header h1 {
   pointer-events: none;
 }
 
-.numpad {
+.numpad-wrapper {
+  perspective: 600px;
+  display: flex;
+  justify-content: center;
+}
+
+.numpad-3d {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  width: 200px;
+  gap: 6px;
+  width: 220px;
+  transform: rotateX(15deg) rotateY(-5deg);
+  transform-style: preserve-3d;
+  transition: transform 0.3s ease;
 }
 
-.numpad .row {
+.numpad-3d:hover {
+  transform: rotateX(10deg) rotateY(0deg);
+}
+
+.numpad-3d .row {
   display: flex;
-  gap: 4px;
+  gap: 6px;
 }
 
-.key {
+.key-3d {
   flex: 1;
-  height: 44px;
+  height: 50px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 18px;
-  font-weight: 600;
-  transition: all 0.1s;
+  background: linear-gradient(145deg, #ffffff, #e6e6e6);
+  border: none;
+  border-radius: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
   user-select: none;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: all 0.08s ease;
+  box-shadow:
+    0 4px 6px rgba(0,0,0,0.15),
+    0 2px 2px rgba(0,0,0,0.1),
+    inset 0 1px 0 rgba(255,255,255,0.6);
 }
 
-.key.wide {
+.key-3d::before {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 2px;
+  right: 2px;
+  height: 4px;
+  background: linear-gradient(to bottom, #b0b0b0, #8a8a8a);
+  border-radius: 0 0 6px 6px;
+  transform: translateZ(-2px);
+}
+
+.key-3d:active,
+.key-3d.pressed {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 2px rgba(0,0,0,0.2),
+    inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.key-3d:active::before,
+.key-3d.pressed::before {
+  height: 1px;
+  bottom: -1px;
+}
+
+.key-3d.hl {
+  background: linear-gradient(145deg, #4a9eff, #1a73e8);
+  color: #fff;
+  box-shadow:
+    0 4px 8px rgba(26,115,232,0.4),
+    0 2px 2px rgba(0,0,0,0.15),
+    inset 0 1px 0 rgba(255,255,255,0.3);
+  animation: keyGlow 1.5s ease-in-out infinite;
+}
+
+.key-3d.hl::before {
+  background: linear-gradient(to bottom, #1557b0, #0d47a1);
+}
+
+@keyframes keyGlow {
+  0%, 100% { box-shadow: 0 4px 8px rgba(26,115,232,0.4), 0 2px 2px rgba(0,0,0,0.15); }
+  50% { box-shadow: 0 4px 12px rgba(26,115,232,0.6), 0 2px 2px rgba(0,0,0,0.15), 0 0 20px rgba(26,115,232,0.3); }
+}
+
+.key-3d.wide {
   flex: 2;
 }
 
-.key.hl {
-  background: var(--primary);
-  color: #fff;
-  border-color: var(--primary);
-  transform: scale(0.95);
+.key-3d.correct-flash {
+  animation: correctFlash 0.3s ease;
+}
+
+.key-3d.wrong-flash {
+  animation: wrongFlash 0.3s ease;
+}
+
+@keyframes correctFlash {
+  0% { background: linear-gradient(145deg, #ffffff, #e6e6e6); }
+  50% { background: linear-gradient(145deg, #4ade80, #22c55e); color: #fff; }
+  100% { background: linear-gradient(145deg, #ffffff, #e6e6e6); }
+}
+
+@keyframes wrongFlash {
+  0% { background: linear-gradient(145deg, #ffffff, #e6e6e6); }
+  50% { background: linear-gradient(145deg, #f87171, #ef4444); color: #fff; }
+  100% { background: linear-gradient(145deg, #ffffff, #e6e6e6); }
+}
+
+.sound-toggle {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 18px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  transition: all 0.2s;
+  z-index: 100;
+}
+
+.sound-toggle:hover {
+  background: var(--bg);
+}
+
+.sound-toggle.muted {
+  opacity: 0.5;
 }
 
 .stats {
