@@ -1,0 +1,700 @@
+(function() {
+  'use strict';
+
+  var STORAGE_KEY = 'bank_keypad_records';
+  var TIME_PER_QUESTION = 20;
+
+  var state = {
+    mode: 'practice',
+    questionType: 'mixed',
+    totalQuestions: 20,
+    questions: [],
+    currentIndex: 0,
+    userInput: '',
+    correctCount: 0,
+    wrongCount: 0,
+    totalChars: 0,
+    startTime: null,
+    isRunning: false,
+    timer: null,
+    questionTimeLeft: 0,
+    questionTimer: null,
+    wrongThisQuestion: false,
+    wrongQuestions: [],
+    totalElapsed: 0,
+    lastConfig: null
+  };
+
+  function init() {
+    bindEvents();
+    renderLeaderboard();
+    renderSummary();
+    renderRecent();
+  }
+
+  function bindEvents() {
+    var modeBtns = document.querySelectorAll('[data-mode]');
+    for (var i = 0; i < modeBtns.length; i++) {
+      modeBtns[i].addEventListener('click', function() {
+        setMode(this.dataset.mode);
+      });
+    }
+
+    var typeBtns = document.querySelectorAll('[data-type]');
+    for (var j = 0; j < typeBtns.length; j++) {
+      typeBtns[j].addEventListener('click', function() {
+        setType(this.dataset.type);
+      });
+    }
+
+    var countBtns = document.querySelectorAll('[data-count]');
+    for (var k = 0; k < countBtns.length; k++) {
+      countBtns[k].addEventListener('click', function() {
+        setCount(parseInt(this.dataset.count));
+      });
+    }
+
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('stopBtn').addEventListener('click', function() { endGame(); });
+    document.getElementById('retryBtn').addEventListener('click', retryGame);
+    document.getElementById('backBtn').addEventListener('click', goBack);
+    document.getElementById('clearBtn').addEventListener('click', clearRecords);
+
+    document.getElementById('sortField').addEventListener('change', function() {
+      renderLeaderboard(this.value, document.getElementById('filterType').value);
+    });
+
+    document.getElementById('filterType').addEventListener('change', function() {
+      renderLeaderboard(document.getElementById('sortField').value, this.value);
+    });
+
+    document.querySelector('.game').addEventListener('click', function() {
+      if (state.isRunning) {
+        document.getElementById('hiddenInput').focus();
+      }
+    });
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    var btns = document.querySelectorAll('[data-mode]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active', btns[i].dataset.mode === mode);
+    }
+    document.getElementById('startBtn').textContent = mode === 'exam' ? '开始考核' : '开始练习';
+  }
+
+  function setType(type) {
+    state.questionType = type;
+    var btns = document.querySelectorAll('[data-type]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active', btns[i].dataset.type === type);
+    }
+  }
+
+  function setCount(count) {
+    state.totalQuestions = count;
+    var btns = document.querySelectorAll('[data-count]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active', parseInt(btns[i].dataset.count) === count);
+    }
+  }
+
+  function startGame() {
+    document.getElementById('resultPanel').style.display = 'none';
+    document.getElementById('statsPanel').style.display = 'flex';
+    document.getElementById('stopBtn').textContent = state.mode === 'exam' ? '结束考核' : '结束练习';
+    document.getElementById('stopBtn').style.display = 'block';
+
+    state.questions = generateQuestions(state.questionType, state.totalQuestions);
+    state.currentIndex = 0;
+    state.userInput = '';
+    state.correctCount = 0;
+    state.wrongCount = 0;
+    state.totalChars = 0;
+    state.startTime = Date.now();
+    state.isRunning = true;
+    state.wrongThisQuestion = false;
+    state.wrongQuestions = [];
+    state.totalElapsed = 0;
+    state.lastConfig = {
+      mode: state.mode,
+      questionType: state.questionType,
+      totalQuestions: state.totalQuestions
+    };
+
+    startElapsedTimer();
+    showQuestion();
+    focusInput();
+  }
+
+  function retryGame() {
+    if (state.lastConfig) {
+      state.mode = state.lastConfig.mode;
+      state.questionType = state.lastConfig.questionType;
+      state.totalQuestions = state.lastConfig.totalQuestions;
+    }
+    startGame();
+  }
+
+  function goBack() {
+    state.isRunning = false;
+    clearInterval(state.timer);
+    clearInterval(state.questionTimer);
+    document.getElementById('resultPanel').style.display = 'none';
+    document.getElementById('statsPanel').style.display = 'none';
+    document.getElementById('stopBtn').style.display = 'none';
+    document.getElementById('targetDisplay').textContent = '点击"开始练习"';
+    document.getElementById('inputDisplay').innerHTML = '';
+    document.getElementById('hiddenInput').onkeydown = null;
+    clearKeyHighlight();
+    var existingWrong = document.querySelector('.wrong-review');
+    if (existingWrong) existingWrong.remove();
+  }
+
+  function startElapsedTimer() {
+    clearInterval(state.timer);
+    state.timer = setInterval(function() {
+      if (!state.isRunning) return;
+      state.totalElapsed = (Date.now() - state.startTime) / 1000;
+      updateTimeStat();
+    }, 100);
+  }
+
+  function startQuestionTimer() {
+    clearInterval(state.questionTimer);
+    if (state.mode !== 'exam') return;
+
+    state.questionTimeLeft = TIME_PER_QUESTION;
+    updateQuestionTime();
+
+    state.questionTimer = setInterval(function() {
+      if (!state.isRunning) return;
+      state.questionTimeLeft -= 0.1;
+      if (state.questionTimeLeft <= 0) {
+        state.questionTimeLeft = 0;
+        skipQuestion();
+        return;
+      }
+      updateQuestionTime();
+    }, 100);
+  }
+
+  function updateQuestionTime() {
+    var el = document.getElementById('statQuestionTime');
+    if (!el) return;
+    el.textContent = state.questionTimeLeft.toFixed(1);
+    el.classList.toggle('warning', state.questionTimeLeft <= 5);
+  }
+
+  function skipQuestion() {
+    clearInterval(state.questionTimer);
+    var target = state.questions[state.currentIndex];
+    var targetClean = target.replace(/,/g, '');
+    state.totalChars += targetClean.length;
+    state.wrongCount++;
+    state.wrongQuestions.push({
+      question: target,
+      userAnswer: state.userInput || '(超时)',
+      reason: '超时'
+    });
+    showSkipFeedback('超时');
+    setTimeout(function() { nextQuestion(); }, 400);
+  }
+
+  function showSkipFeedback(reason) {
+    var el = document.getElementById('inputDisplay');
+    el.innerHTML = '<span class="ch err" style="font-size:20px">' + reason + '</span>';
+  }
+
+  function updateTimeStat() {
+    var el = document.getElementById('statTime');
+    el.textContent = state.totalElapsed.toFixed(1);
+  }
+
+  function showQuestion() {
+    var q = state.questions[state.currentIndex];
+    document.getElementById('targetDisplay').textContent = q;
+    state.userInput = '';
+    state.wrongThisQuestion = false;
+    updateInputDisplay();
+    updateProgress();
+    highlightKey(q, 0);
+    bindInput();
+
+    if (state.mode === 'exam') {
+      document.getElementById('questionTimePanel').style.display = 'flex';
+      startQuestionTimer();
+    } else {
+      document.getElementById('questionTimePanel').style.display = 'none';
+    }
+  }
+
+  function bindInput() {
+    var input = document.getElementById('hiddenInput');
+    input.value = '';
+    input.onkeydown = function(e) {
+      handleKeyDown(e);
+    };
+    input.oninput = function() {
+      input.value = state.userInput;
+    };
+  }
+
+  function handleKeyDown(e) {
+    if (!state.isRunning) return;
+
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      if (state.mode === 'exam' && state.wrongThisQuestion) return;
+      state.userInput = state.userInput.slice(0, -1);
+      if (state.userInput.length === 0) state.wrongThisQuestion = false;
+      updateInputDisplay();
+      var target = state.questions[state.currentIndex];
+      highlightKey(target, state.userInput.length);
+      return;
+    }
+
+    var allowed = ['0','1','2','3','4','5','6','7','8','9','.',' '];
+    if (allowed.indexOf(e.key) !== -1) {
+      e.preventDefault();
+      var target = state.questions[state.currentIndex];
+      var targetClean = target.replace(/,/g, '');
+      if (state.userInput.length < targetClean.length) {
+        state.userInput += e.key;
+        var pos = state.userInput.length - 1;
+
+        if (state.mode === 'exam' && state.userInput[pos] !== targetClean[pos]) {
+          state.wrongThisQuestion = true;
+          clearInterval(state.questionTimer);
+          state.totalChars += targetClean.length;
+          state.wrongCount++;
+          state.wrongQuestions.push({
+            question: target,
+            userAnswer: state.userInput,
+            reason: '输入错误'
+          });
+          showSkipFeedback('输入错误');
+          setTimeout(function() { nextQuestion(); }, 400);
+          return;
+        }
+
+        updateInputDisplay();
+        highlightKey(target, state.userInput.length);
+        checkAnswer();
+      }
+    }
+  }
+
+  function checkAnswer() {
+    var target = state.questions[state.currentIndex];
+    var targetClean = target.replace(/,/g, '');
+    var input = state.userInput;
+
+    if (input.length === targetClean.length) {
+      clearInterval(state.questionTimer);
+      state.totalChars += targetClean.length;
+      if (input === targetClean) {
+        state.correctCount++;
+      } else {
+        state.wrongCount++;
+        state.wrongQuestions.push({
+          question: target,
+          userAnswer: input,
+          reason: '输入错误'
+        });
+      }
+      nextQuestion();
+    }
+  }
+
+  function nextQuestion() {
+    state.currentIndex++;
+    if (state.currentIndex >= state.questions.length) {
+      endGame();
+    } else {
+      showQuestion();
+    }
+  }
+
+  function updateInputDisplay() {
+    var target = state.questions[state.currentIndex];
+    var targetClean = target.replace(/,/g, '');
+    var input = state.userInput;
+    var html = '';
+
+    for (var i = 0; i < target.length; i++) {
+      if (target[i] === ',') {
+        var inputIdx = 0;
+        for (var k = 0; k < i; k++) {
+          if (target[k] !== ',') inputIdx++;
+        }
+        if (inputIdx < input.length) {
+          html += '<span class="ch ok">,</span>';
+        } else {
+          html += '<span class="ch">,</span>';
+        }
+      } else {
+        var cleanIdx = 0;
+        for (var m = 0; m < i; m++) {
+          if (target[m] !== ',') cleanIdx++;
+        }
+        if (cleanIdx < input.length) {
+          var cls = input[cleanIdx] === target[i] ? 'ok' : 'err';
+          html += '<span class="ch ' + cls + '">' + target[i] + '</span>';
+        } else {
+          html += '<span class="ch">' + target[i] + '</span>';
+        }
+      }
+    }
+
+    if (input.length < targetClean.length) {
+      html += '<span class="cursor"></span>';
+    }
+
+    document.getElementById('inputDisplay').innerHTML = html;
+    updateStats();
+  }
+
+  function updateStats() {
+    var elapsed = state.totalElapsed || ((Date.now() - state.startTime) / 1000);
+    var minutes = elapsed / 60;
+    var cpm = minutes > 0 ? Math.round(state.totalChars / minutes) : 0;
+    var answered = state.correctCount + state.wrongCount;
+    var accuracy = answered > 0 ? Math.round(state.correctCount / answered * 100) : 100;
+
+    document.getElementById('statSpeed').textContent = cpm;
+    document.getElementById('statAccuracy').textContent = accuracy + '%';
+  }
+
+  function updateProgress() {
+    document.getElementById('statProgress').textContent =
+      (state.currentIndex + 1) + '/' + state.questions.length;
+  }
+
+  function highlightKey(target, inputLen) {
+    clearKeyHighlight();
+    var cleanIdx = 0;
+    for (var i = 0; i < target.length; i++) {
+      if (target[i] === ',') continue;
+      if (cleanIdx === inputLen) {
+        var ch = target[i];
+        var key = document.querySelector('.key[data-k="' + ch + '"]');
+        if (key) key.classList.add('hl');
+        return;
+      }
+      cleanIdx++;
+    }
+  }
+
+  function clearKeyHighlight() {
+    var keys = document.querySelectorAll('.key');
+    for (var i = 0; i < keys.length; i++) {
+      keys[i].classList.remove('hl');
+    }
+  }
+
+  function focusInput() {
+    setTimeout(function() {
+      document.getElementById('hiddenInput').focus();
+    }, 50);
+  }
+
+  function endGame() {
+    state.isRunning = false;
+    clearInterval(state.timer);
+    clearInterval(state.questionTimer);
+    document.getElementById('hiddenInput').onkeydown = null;
+    clearKeyHighlight();
+
+    var elapsed = (Date.now() - state.startTime) / 1000;
+    var minutes = elapsed / 60;
+    var cpm = minutes > 0 ? Math.round(state.totalChars / minutes) : 0;
+    var answered = state.correctCount + state.wrongCount;
+    var accuracy = answered > 0 ? Math.round(state.correctCount / answered * 100) : 100;
+
+    var record = {
+      id: generateId(),
+      mode: state.mode,
+      questionType: state.questionType,
+      totalQuestions: state.questions.length,
+      correctCount: state.correctCount,
+      wrongCount: state.wrongCount,
+      accuracy: accuracy,
+      charsPerMinute: cpm,
+      durationSeconds: Math.round(elapsed),
+      createdAt: formatTime(new Date())
+    };
+
+    saveRecord(record);
+    showResult(record);
+  }
+
+  function showResult(record) {
+    document.getElementById('statsPanel').style.display = 'none';
+    document.getElementById('stopBtn').style.display = 'none';
+    document.getElementById('resultPanel').style.display = 'block';
+
+    var title = record.mode === 'exam' ? '考核结果' : '练习结果';
+    document.querySelector('#resultPanel h2').textContent = title;
+
+    var grid = document.getElementById('resultGrid');
+    grid.innerHTML =
+      '<div class="item"><div class="val">' + record.durationSeconds + 's</div><div class="lbl">总用时</div></div>' +
+      '<div class="item"><div class="val">' + record.correctCount + '/' + record.totalQuestions + '</div><div class="lbl">正确题数</div></div>' +
+      '<div class="item"><div class="val">' + record.wrongCount + '</div><div class="lbl">错误题数</div></div>' +
+      '<div class="item"><div class="val">' + record.accuracy + '%</div><div class="lbl">准确率</div></div>' +
+      '<div class="item"><div class="val">' + record.charsPerMinute + '</div><div class="lbl">字符/分钟</div></div>';
+
+    var existingWrong = document.querySelector('.wrong-review');
+    if (existingWrong) existingWrong.remove();
+
+    if (state.wrongQuestions.length > 0) {
+      var wrongHtml = '<div class="wrong-review"><h3>错题回顾</h3><table class="wrong-table"><thead><tr><th>#</th><th>题目</th><th>你的输入</th><th>原因</th></tr></thead><tbody>';
+      for (var i = 0; i < state.wrongQuestions.length; i++) {
+        var w = state.wrongQuestions[i];
+        wrongHtml += '<tr><td>' + (i + 1) + '</td><td>' + w.question + '</td><td>' + w.userAnswer + '</td><td>' + w.reason + '</td></tr>';
+      }
+      wrongHtml += '</tbody></table></div>';
+      grid.insertAdjacentHTML('afterend', wrongHtml);
+    }
+
+    renderSummary();
+    renderRecent();
+    renderLeaderboard();
+  }
+
+  function generateQuestions(type, count) {
+    var questions = [];
+    for (var i = 0; i < count; i++) {
+      questions.push(generateOne(type));
+    }
+    return questions;
+  }
+
+  function generateOne(type) {
+    if (type === 'mixed') {
+      var types = ['number', 'amount', 'card', 'small', 'large'];
+      type = types[Math.floor(Math.random() * types.length)];
+    }
+    switch (type) {
+      case 'number': return genNumber();
+      case 'amount': return genAmount();
+      case 'card': return genCard();
+      case 'small': return genSmall();
+      case 'large': return genLarge();
+      default: return genNumber();
+    }
+  }
+
+  function genNumber() {
+    var len = 5 + Math.floor(Math.random() * 8);
+    var s = '';
+    for (var i = 0; i < len; i++) {
+      s += Math.floor(Math.random() * 10);
+    }
+    return s;
+  }
+
+  function genAmount() {
+    var intPart = Math.floor(Math.random() * 99999) + 1;
+    var dec = Math.floor(Math.random() * 100);
+    return formatNum(intPart) + '.' + String(dec).padStart(2, '0');
+  }
+
+  function genCard() {
+    var is19 = Math.random() > 0.5;
+    var digits = '';
+    var len = is19 ? 19 : 16;
+    for (var i = 0; i < len; i++) {
+      digits += Math.floor(Math.random() * 10);
+    }
+    if (is19) {
+      return digits.slice(0, 4) + ' ' + digits.slice(4, 8) + ' ' + digits.slice(8, 12) + ' ' + digits.slice(12, 16) + ' ' + digits.slice(16);
+    }
+    return digits.slice(0, 4) + ' ' + digits.slice(4, 8) + ' ' + digits.slice(8, 12) + ' ' + digits.slice(12);
+  }
+
+  function genSmall() {
+    var intPart = Math.floor(Math.random() * 10);
+    var dec = Math.floor(Math.random() * 100);
+    return intPart + '.' + String(dec).padStart(2, '0');
+  }
+
+  function genLarge() {
+    var intPart = Math.floor(Math.random() * 99999999) + 1000000;
+    var dec = Math.floor(Math.random() * 100);
+    return formatNum(intPart) + '.' + String(dec).padStart(2, '0');
+  }
+
+  function formatNum(n) {
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function generateId() {
+    var now = new Date();
+    var base = now.getFullYear() +
+      String(now.getMonth() + 1).padStart(2, '0') +
+      String(now.getDate()).padStart(2, '0') +
+      String(now.getHours()).padStart(2, '0') +
+      String(now.getMinutes()).padStart(2, '0') +
+      String(now.getSeconds()).padStart(2, '0');
+    return base + '-' + String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+  }
+
+  function formatTime(d) {
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0') + ' ' +
+      String(d.getHours()).padStart(2, '0') + ':' +
+      String(d.getMinutes()).padStart(2, '0') + ':' +
+      String(d.getSeconds()).padStart(2, '0');
+  }
+
+  function saveRecord(record) {
+    try {
+      var records = getRecords();
+      records.unshift(record);
+      if (records.length > 200) records.length = 200;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    } catch (e) {
+      try {
+        var records = getRecords();
+        if (records.length > 100) records.length = 100;
+        records.unshift(record);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e2) {
+      }
+    }
+  }
+
+  function getRecords() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function clearRecords() {
+    if (confirm('确定要清空所有成绩记录吗？')) {
+      localStorage.removeItem(STORAGE_KEY);
+      renderLeaderboard();
+      renderSummary();
+      renderRecent();
+    }
+  }
+
+  function renderLeaderboard(sortField, filterType) {
+    sortField = sortField || 'accuracy';
+    filterType = filterType || 'all';
+    var records = getRecords();
+    var tbody = document.getElementById('leaderboardBody');
+
+    var filtered = records;
+
+    if (filterType && filterType !== 'all') {
+      filtered = filtered.filter(function(r) { return r.questionType === filterType; });
+    }
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="10">暂无记录</td></tr>';
+      return;
+    }
+
+    filtered.sort(function(a, b) {
+      if (sortField === 'accuracy') {
+        if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+        return b.charsPerMinute - a.charsPerMinute;
+      }
+      if (sortField === 'charsPerMinute') return b.charsPerMinute - a.charsPerMinute;
+      if (sortField === 'durationSeconds') return a.durationSeconds - b.durationSeconds;
+      return 0;
+    });
+
+    var html = '';
+    var limit = Math.min(filtered.length, 50);
+    for (var i = 0; i < limit; i++) {
+      var r = filtered[i];
+      html += '<tr>' +
+        '<td>' + (i + 1) + '</td>' +
+        '<td>' + (r.mode === 'exam' ? '考核' : '练习') + '</td>' +
+        '<td>' + typeLabel(r.questionType) + '</td>' +
+        '<td>' + r.totalQuestions + '</td>' +
+        '<td>' + r.correctCount + '</td>' +
+        '<td>' + r.wrongCount + '</td>' +
+        '<td>' + r.accuracy + '%</td>' +
+        '<td>' + r.charsPerMinute + '</td>' +
+        '<td>' + r.durationSeconds + 's</td>' +
+        '<td>' + r.createdAt + '</td>' +
+        '</tr>';
+    }
+    tbody.innerHTML = html;
+  }
+
+  function renderSummary() {
+    var records = getRecords();
+    var el = document.getElementById('summaryStats');
+
+    if (!records.length) {
+      el.innerHTML = '<p>暂无记录</p>';
+      return;
+    }
+
+    var totalSpeed = 0;
+    var maxSpeed = 0;
+    var maxAccuracy = 0;
+
+    for (var i = 0; i < records.length; i++) {
+      totalSpeed += records[i].charsPerMinute;
+      if (records[i].charsPerMinute > maxSpeed) maxSpeed = records[i].charsPerMinute;
+      if (records[i].accuracy > maxAccuracy) maxAccuracy = records[i].accuracy;
+    }
+
+    var avgSpeed = Math.round(totalSpeed / records.length);
+
+    el.innerHTML =
+      '<p>平均速度：<strong>' + avgSpeed + '</strong> CPM</p>' +
+      '<p>最高速度：<strong>' + maxSpeed + '</strong> CPM</p>' +
+      '<p>最高准确率：<strong>' + maxAccuracy + '%</strong></p>' +
+      '<p>总次数：<strong>' + records.length + '</strong></p>';
+  }
+
+  function renderRecent() {
+    var records = getRecords();
+    var el = document.getElementById('recentRecords');
+
+    var recent = records.slice(0, 10);
+
+    if (!recent.length) {
+      el.innerHTML = '<p>暂无记录</p>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < recent.length; i++) {
+      var r = recent[i];
+      html += '<div class="record-item">' +
+        (r.mode === 'exam' ? '考核' : '练习') + ' | ' +
+        r.createdAt + ' | ' +
+        r.charsPerMinute + ' CPM | ' +
+        r.accuracy + '%' +
+        '</div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function typeLabel(type) {
+    var labels = {
+      number: '纯数字',
+      amount: '金额',
+      card: '银行卡',
+      small: '小金额',
+      large: '大金额',
+      mixed: '混合'
+    };
+    return labels[type] || type;
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
