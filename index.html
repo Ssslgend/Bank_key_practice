@@ -155,10 +155,28 @@
               <span class="stat-lbl">进度</span>
             </div>
           </div>
+          <div class="stat-chip combo-chip" id="comboChip" style="display:none">
+            <span class="stat-icon">🔥</span>
+            <div class="stat-info">
+              <span class="stat-val" id="statCombo">0</span>
+              <span class="stat-lbl">连击</span>
+            </div>
+          </div>
+          <div class="stat-chip score-chip">
+            <span class="stat-icon">⭐</span>
+            <div class="stat-info">
+              <span class="stat-val" id="statScore">0</span>
+              <span class="stat-lbl">得分</span>
+            </div>
+          </div>
         </div>
 
         <!-- 游戏面板 -->
         <div class="game-card" id="gamePanel">
+          <!-- 奖励弹出层 -->
+          <div class="reward-overlay" id="rewardOverlay"></div>
+          <div class="particles-container" id="particlesContainer"></div>
+
           <div class="target-section">
             <div class="target-label">目标数字</div>
             <div class="target-display" id="targetDisplay">点击开始按钮</div>

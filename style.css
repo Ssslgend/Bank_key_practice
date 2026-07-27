@@ -506,6 +506,156 @@ body {
   pointer-events: none;
 }
 
+/* ==================== Rewards & Gamification ==================== */
+.combo-chip {
+  border-color: var(--warning) !important;
+  background: rgba(253,203,110,0.15) !important;
+}
+
+.combo-chip .stat-val {
+  color: var(--warning) !important;
+}
+
+.score-chip .stat-val {
+  color: var(--accent-secondary) !important;
+}
+
+.reward-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 50;
+  overflow: hidden;
+}
+
+.reward-popup {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%) scale(0);
+  font-size: 28px;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+  z-index: 51;
+}
+
+.reward-popup.show {
+  animation: rewardPop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.reward-popup.perfect {
+  color: var(--success-light);
+  font-size: 36px;
+}
+
+.reward-popup.fast {
+  color: var(--info);
+}
+
+.reward-popup.combo {
+  color: var(--warning);
+  font-size: 32px;
+}
+
+.reward-popup.score {
+  color: var(--accent-secondary);
+  font-size: 24px;
+}
+
+@keyframes rewardPop {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+  30% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+  50% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -70%) scale(0.8); opacity: 0; }
+}
+
+/* Particles */
+.particles-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 49;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: particleFly 0.8s ease-out forwards;
+}
+
+@keyframes particleFly {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+}
+
+/* Combo streak glow */
+.game-card.combo-active {
+  box-shadow: 0 0 30px rgba(253,203,110,0.2), 0 0 60px rgba(253,203,110,0.1);
+}
+
+.game-card.combo-active::before {
+  background: linear-gradient(90deg, var(--warning), var(--accent-primary), var(--warning));
+  animation: comboBorder 2s linear infinite;
+}
+
+@keyframes comboBorder {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* Perfect flash overlay */
+.perfect-flash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle, rgba(85,239,196,0.2) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 48;
+  animation: perfectFlash 0.4s ease-out forwards;
+}
+
+@keyframes perfectFlash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Speed badge */
+.speed-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.speed-badge.fast {
+  background: rgba(116,185,255,0.2);
+  color: var(--info);
+}
+
+.speed-badge.superfast {
+  background: rgba(85,239,196,0.2);
+  color: var(--success-light);
+}
+
 /* ==================== 3D Numpad ==================== */
 .numpad-container {
   perspective: 1200px;
@@ -670,9 +820,9 @@ body {
 
 .result-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 12px;
-  max-width: 480px;
+  max-width: 560px;
   margin: 0 auto 28px;
 }
 

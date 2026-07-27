@@ -8,3 +8,13 @@ Thumbs.db
 *~
 .idea/
 .vscode/
+
+# Node
+node_modules/
+dist/
+package-lock.json
+
+# Build artifacts
+*.exe
+*.dll
+*.pdb

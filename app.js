@@ -122,6 +122,144 @@
     }
   };
 
+  var Reward = {
+    popupTimeout: null,
+
+    showPopup: function(text, type) {
+      var overlay = document.getElementById('rewardOverlay');
+      if (!overlay) return;
+
+      var popup = document.createElement('div');
+      popup.className = 'reward-popup ' + type;
+      popup.textContent = text;
+      overlay.appendChild(popup);
+
+      requestAnimationFrame(function() {
+        popup.classList.add('show');
+      });
+
+      setTimeout(function() {
+        if (popup.parentNode) popup.parentNode.removeChild(popup);
+      }, 900);
+    },
+
+    spawnParticles: function(count, color) {
+      var container = document.getElementById('particlesContainer');
+      if (!container) return;
+
+      for (var i = 0; i < count; i++) {
+        var p = document.createElement('div');
+        p.className = 'particle';
+        p.style.left = (40 + Math.random() * 20) + '%';
+        p.style.top = (40 + Math.random() * 20) + '%';
+        p.style.background = color;
+        p.style.setProperty('--tx', (Math.random() - 0.5) * 200 + 'px');
+        p.style.setProperty('--ty', (Math.random() - 0.5) * 200 + 'px');
+        p.style.animationDelay = (Math.random() * 0.15) + 's';
+        container.appendChild(p);
+
+        (function(el) {
+          setTimeout(function() {
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }, 1000);
+        })(p);
+      }
+    },
+
+    flashGameCard: function() {
+      var card = document.querySelector('.game-card');
+      if (!card) return;
+      var flash = document.createElement('div');
+      flash.className = 'perfect-flash';
+      card.appendChild(flash);
+      setTimeout(function() {
+        if (flash.parentNode) flash.parentNode.removeChild(flash);
+      }, 500);
+    },
+
+    updateComboUI: function(combo) {
+      var chip = document.getElementById('comboChip');
+      var val = document.getElementById('statCombo');
+      if (!chip || !val) return;
+
+      if (combo >= 2) {
+        chip.style.display = 'flex';
+        val.textContent = combo + 'x';
+        var card = document.querySelector('.game-card');
+        if (card) card.classList.add('combo-active');
+      } else {
+        chip.style.display = 'none';
+        var card = document.querySelector('.game-card');
+        if (card) card.classList.remove('combo-active');
+      }
+    },
+
+    updateScoreUI: function(score) {
+      var el = document.getElementById('statScore');
+      if (el) el.textContent = score;
+    },
+
+    onCorrect: function(combo, score, timeMs) {
+      var baseScore = 10;
+      var comboBonus = Math.min(combo, 10) * 5;
+      var speedBonus = 0;
+      var speedLabel = '';
+
+      if (timeMs < 1500) {
+        speedBonus = 20;
+        speedLabel = '⚡极快';
+        this.showPopup('⚡ 极速 +' + (baseScore + comboBonus + speedBonus), 'fast');
+        this.spawnParticles(12, '#74b9ff');
+      } else if (timeMs < 3000) {
+        speedBonus = 10;
+        speedLabel = '🔥很快';
+        this.showPopup('🔥 快速 +' + (baseScore + comboBonus + speedBonus), 'fast');
+        this.spawnParticles(8, '#74b9ff');
+      }
+
+      if (combo >= 5) {
+        this.showPopup('🔥 ' + combo + '连击！', 'combo');
+        this.spawnParticles(15, '#fdcb6e');
+        Sound.play('levelup');
+      } else if (combo >= 3) {
+        this.showPopup('✨ ' + combo + '连击', 'combo');
+        this.spawnParticles(6, '#fdcb6e');
+      }
+
+      if (!speedLabel && combo < 3) {
+        if (comboBonus > 0) {
+          this.showPopup('+' + (baseScore + comboBonus), 'score');
+        }
+      }
+
+      this.updateComboUI(combo);
+      this.updateScoreUI(score);
+      this.flashGameCard();
+
+      return { base: baseScore, combo: comboBonus, speed: speedBonus, speedLabel: speedLabel };
+    },
+
+    onWrong: function() {
+      this.updateComboUI(0);
+      var card = document.querySelector('.game-card');
+      if (card) card.classList.remove('combo-active');
+    },
+
+    onPerfect: function() {
+      this.showPopup('🏆 完美通关！', 'perfect');
+      this.spawnParticles(25, '#55efc4');
+      this.flashGameCard();
+      Sound.play('levelup');
+    },
+
+    reset: function() {
+      this.updateComboUI(0);
+      this.updateScoreUI(0);
+      var card = document.querySelector('.game-card');
+      if (card) card.classList.remove('combo-active');
+    }
+  };
+
   var COURSES = [
     { id: 1, phase: '基础入门', title: '第一关：4位数字', desc: '纯数字 4位', type: 'number', numLength: 4, count: 10, mode: 'practice', goal: '练习，熟悉数字键盘', passAccuracy: 0, passSpeed: 0 },
     { id: 2, phase: '基础入门', title: '第二关：6位数字', desc: '纯数字 6位', type: 'number', numLength: 6, count: 15, mode: 'practice', goal: '练习，提升输入流畅度', passAccuracy: 0, passSpeed: 0 },
@@ -158,7 +296,11 @@
     coursePassAccuracy: 0,
     coursePassSpeed: 0,
     courseNumLength: 0,
-    waitingForNext: false
+    waitingForNext: false,
+    combo: 0,
+    maxCombo: 0,
+    score: 0,
+    questionStartTime: 0
   };
 
   function init() {
@@ -323,6 +465,11 @@
     state.wrongQuestions = [];
     state.totalElapsed = 0;
     state.waitingForNext = false;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.score = 0;
+    state.questionStartTime = Date.now();
+    Reward.reset();
     state.lastConfig = {
       mode: state.mode,
       questionType: state.questionType,
@@ -464,6 +611,7 @@
     state.userInput = '';
     state.wrongThisQuestion = false;
     state.waitingForNext = false;
+    state.questionStartTime = Date.now();
     updateInputDisplay();
     updateProgress();
     highlightKey(q, 0);
@@ -544,14 +692,16 @@
           state.wrongThisQuestion = true;
           state.waitingForNext = true;
           clearInterval(state.questionTimer);
-          state.totalChars += targetClean.length;
+           state.totalChars += targetClean.length;
           state.wrongCount++;
+          state.combo = 0;
           state.wrongQuestions.push({
             question: target,
             userAnswer: state.userInput,
             reason: '输入错误'
           });
           Sound.play('wrong');
+          Reward.onWrong();
           showSkipFeedback('输入错误');
           setTimeout(function() {
             state.waitingForNext = false;
@@ -575,12 +725,25 @@
     if (input.length === targetClean.length) {
       clearInterval(state.questionTimer);
       state.totalChars += targetClean.length;
+      var timeMs = Date.now() - state.questionStartTime;
+
       if (input === targetClean) {
         state.correctCount++;
+        state.combo++;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+        var baseScore = 10;
+        var comboBonus = Math.min(state.combo, 10) * 5;
+        var speedBonus = timeMs < 1500 ? 20 : (timeMs < 3000 ? 10 : 0);
+        state.score += baseScore + comboBonus + speedBonus;
+
         Sound.play('correct');
+        Reward.onCorrect(state.combo, state.score, timeMs);
       } else {
         state.wrongCount++;
+        state.combo = 0;
         Sound.play('wrong');
+        Reward.onWrong();
         state.wrongQuestions.push({
           question: target,
           userAnswer: input,
@@ -716,8 +879,14 @@
       accuracy: accuracy,
       charsPerMinute: cpm,
       durationSeconds: Math.round(elapsed),
+      score: state.score,
+      maxCombo: state.maxCombo,
       createdAt: formatTime(new Date())
     };
+
+    if (state.wrongCount === 0 && state.correctCount > 0) {
+      setTimeout(function() { Reward.onPerfect(); }, 500);
+    }
 
     Sound.play('complete');
     saveRecord(record);
@@ -743,7 +912,9 @@
       '<div class="item"><div class="val">' + record.correctCount + '/' + record.totalQuestions + '</div><div class="lbl">正确题数</div></div>' +
       '<div class="item"><div class="val">' + record.wrongCount + '</div><div class="lbl">错误题数</div></div>' +
       '<div class="item"><div class="val">' + record.accuracy + '%</div><div class="lbl">准确率</div></div>' +
-      '<div class="item"><div class="val">' + record.charsPerMinute + '</div><div class="lbl">字符/分钟</div></div>';
+      '<div class="item"><div class="val">' + record.charsPerMinute + '</div><div class="lbl">字符/分钟</div></div>' +
+      '<div class="item"><div class="val">' + (record.score || 0) + '</div><div class="lbl">总得分</div></div>' +
+      '<div class="item"><div class="val">' + (record.maxCombo || 0) + 'x</div><div class="lbl">最大连击</div></div>';
 
     removeWrongReview();
 
