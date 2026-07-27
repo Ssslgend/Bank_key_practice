@@ -508,23 +508,24 @@ body {
 
 /* ==================== 3D Numpad ==================== */
 .numpad-container {
-  perspective: 800px;
+  perspective: 1200px;
   padding: 20px 0;
+  display: flex;
+  justify-content: center;
 }
 
 .numpad-3d {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 240px;
-  margin: 0 auto;
-  transform: rotateX(20deg) rotateY(-5deg);
+  width: 260px;
+  transform: rotateX(8deg) rotateY(-3deg);
   transform-style: preserve-3d;
   transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .numpad-3d:hover {
-  transform: rotateX(12deg) rotateY(0deg);
+  transform: rotateX(4deg) rotateY(0deg);
 }
 
 .numpad-row {
@@ -534,14 +535,15 @@ body {
 
 .key-3d {
   flex: 1;
-  height: 56px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, #2a2a3d, #1e1e2e);
-  border: 1px solid var(--border-light);
-  border-radius: 10px;
-  font-size: 22px;
+  background: linear-gradient(180deg, #2e2e42, #222236);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-bottom: 1px solid rgba(0,0,0,0.3);
+  border-radius: 12px;
+  font-size: 24px;
   font-weight: 700;
   font-family: var(--font-mono);
   color: var(--text-primary);
@@ -551,26 +553,39 @@ body {
   transform-style: preserve-3d;
   transition: all 0.08s ease;
   box-shadow:
-    0 6px 12px rgba(0,0,0,0.3),
-    0 2px 4px rgba(0,0,0,0.2),
-    inset 0 1px 0 rgba(255,255,255,0.05);
+    0 8px 16px rgba(0,0,0,0.25),
+    0 2px 4px rgba(0,0,0,0.15),
+    inset 0 1px 0 rgba(255,255,255,0.08),
+    inset 0 -1px 0 rgba(0,0,0,0.2);
 }
 
 .key-3d::before {
   content: '';
   position: absolute;
-  bottom: -5px;
-  left: 3px;
-  right: 3px;
-  height: 5px;
-  background: linear-gradient(to bottom, #15151f, #0f0f14);
-  border-radius: 0 0 8px 8px;
-  transform: translateZ(-2px);
+  bottom: -6px;
+  left: 4px;
+  right: 4px;
+  height: 6px;
+  background: linear-gradient(to bottom, #18182a, #101020);
+  border-radius: 0 0 10px 10px;
+  transform: translateZ(-3px);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+.key-3d::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  right: 6px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+  border-radius: 2px;
 }
 
 .key-3d:active,
 .key-3d.pressed {
-  transform: translateY(4px);
+  transform: translateY(5px);
   box-shadow:
     0 2px 4px rgba(0,0,0,0.3),
     inset 0 1px 0 rgba(255,255,255,0.03);
@@ -583,12 +598,13 @@ body {
 }
 
 .key-3d.hl {
-  background: var(--accent-gradient);
-  border-color: var(--accent-primary);
+  background: linear-gradient(180deg, #8b7cf7, #6c5ce7);
+  border-color: rgba(162,155,254,0.5);
   box-shadow:
-    0 6px 16px rgba(108,92,231,0.4),
+    0 8px 20px rgba(108,92,231,0.45),
     0 2px 4px rgba(0,0,0,0.2),
-    inset 0 1px 0 rgba(255,255,255,0.1);
+    inset 0 1px 0 rgba(255,255,255,0.15),
+    0 0 40px rgba(108,92,231,0.2);
   animation: keyGlow 2s ease-in-out infinite;
 }
 
@@ -597,8 +613,8 @@ body {
 }
 
 @keyframes keyGlow {
-  0%, 100% { box-shadow: 0 6px 16px rgba(108,92,231,0.4), 0 2px 4px rgba(0,0,0,0.2); }
-  50% { box-shadow: 0 6px 24px rgba(108,92,231,0.6), 0 2px 4px rgba(0,0,0,0.2), 0 0 30px rgba(108,92,231,0.3); }
+  0%, 100% { box-shadow: 0 8px 20px rgba(108,92,231,0.45), 0 2px 4px rgba(0,0,0,0.2); }
+  50% { box-shadow: 0 8px 28px rgba(108,92,231,0.6), 0 2px 4px rgba(0,0,0,0.2), 0 0 40px rgba(108,92,231,0.3); }
 }
 
 .key-3d.wide {
@@ -1036,7 +1052,8 @@ body {
   }
 
   .numpad-3d {
-    transform: rotateX(10deg);
+    transform: rotateX(5deg);
+    width: 240px;
   }
 
   .result-grid {
