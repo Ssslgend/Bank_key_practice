@@ -465,6 +465,70 @@ header h1 {
   color: var(--error);
 }
 
+.course-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.course-item {
+  padding: 10px;
+  background: var(--bg);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 2px solid transparent;
+}
+
+.course-item:hover {
+  border-color: var(--primary);
+}
+
+.course-item.active {
+  border-color: var(--primary);
+  background: #e8f0fe;
+}
+
+.course-item.completed {
+  border-color: var(--success);
+  background: #e6f4ea;
+}
+
+.course-item.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.course-item .course-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.course-item .course-desc {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.course-item .course-goal {
+  font-size: 11px;
+  color: var(--primary);
+  margin-top: 4px;
+}
+
+.course-item .course-status {
+  font-size: 11px;
+  float: right;
+}
+
+.course-item .course-status.done {
+  color: var(--success);
+}
+
+.course-item .course-status.current {
+  color: var(--primary);
+}
+
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: 1fr;

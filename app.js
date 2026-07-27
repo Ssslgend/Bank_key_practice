@@ -2,7 +2,141 @@
   'use strict';
 
   var STORAGE_KEY = 'bank_keypad_records';
+  var COURSE_KEY = 'bank_keypad_course';
   var TIME_PER_QUESTION = 20;
+
+  var COURSES = [
+    {
+      id: 1,
+      phase: '基础入门',
+      title: '第一关：4位数字',
+      desc: '纯数字 4位',
+      type: 'number',
+      numLength: 4,
+      count: 10,
+      mode: 'practice',
+      goal: '练习，熟悉数字键盘',
+      passAccuracy: 0,
+      passSpeed: 0
+    },
+    {
+      id: 2,
+      phase: '基础入门',
+      title: '第二关：6位数字',
+      desc: '纯数字 6位',
+      type: 'number',
+      numLength: 6,
+      count: 15,
+      mode: 'practice',
+      goal: '练习，提升输入流畅度',
+      passAccuracy: 0,
+      passSpeed: 0
+    },
+    {
+      id: 3,
+      phase: '基础入门',
+      title: '第三关：数字考核',
+      desc: '纯数字 4-12位 | 考核20题',
+      type: 'number',
+      numLength: 0,
+      count: 20,
+      mode: 'exam',
+      goal: '目标：准确率≥90%，速度≥80CPM',
+      passAccuracy: 90,
+      passSpeed: 80
+    },
+    {
+      id: 4,
+      phase: '格式进阶',
+      title: '第四关：小金额',
+      desc: '小金额 0.xx格式',
+      type: 'small',
+      numLength: 0,
+      count: 15,
+      mode: 'practice',
+      goal: '练习小数点输入',
+      passAccuracy: 0,
+      passSpeed: 0
+    },
+    {
+      id: 5,
+      phase: '格式进阶',
+      title: '第五关：金额格式',
+      desc: '金额 x,xxx.xx格式',
+      type: 'amount',
+      numLength: 0,
+      count: 15,
+      mode: 'practice',
+      goal: '练习逗号分隔金额',
+      passAccuracy: 0,
+      passSpeed: 0
+    },
+    {
+      id: 6,
+      phase: '格式进阶',
+      title: '第六关：金额考核',
+      desc: '混合金额 | 考核20题',
+      type: 'amount',
+      numLength: 0,
+      count: 20,
+      mode: 'exam',
+      goal: '目标：准确率≥85%，速度≥70CPM',
+      passAccuracy: 85,
+      passSpeed: 70
+    },
+    {
+      id: 7,
+      phase: '银行专项',
+      title: '第七关：银行卡号',
+      desc: '银行卡号 16/19位',
+      type: 'card',
+      numLength: 0,
+      count: 10,
+      mode: 'practice',
+      goal: '练习空格分隔的长数字',
+      passAccuracy: 0,
+      passSpeed: 0
+    },
+    {
+      id: 8,
+      phase: '银行专项',
+      title: '第八关：银行卡考核',
+      desc: '银行卡号 | 考核15题',
+      type: 'card',
+      numLength: 0,
+      count: 15,
+      mode: 'exam',
+      goal: '目标：准确率≥80%，速度≥60CPM',
+      passAccuracy: 80,
+      passSpeed: 60
+    },
+    {
+      id: 9,
+      phase: '综合考核',
+      title: '第九关：混合练习',
+      desc: '混合题型 | 练习20题',
+      type: 'mixed',
+      numLength: 0,
+      count: 20,
+      mode: 'practice',
+      goal: '综合练习所有题型',
+      passAccuracy: 0,
+      passSpeed: 0
+    },
+    {
+      id: 10,
+      phase: '综合考核',
+      title: '第十关：终极考核',
+      desc: '混合题型 | 考核50题',
+      type: 'mixed',
+      numLength: 0,
+      count: 50,
+      mode: 'exam',
+      goal: '目标：准确率≥90%，速度≥100CPM',
+      passAccuracy: 90,
+      passSpeed: 100
+    }
+  ];
 
   var state = {
     mode: 'practice',
@@ -30,6 +164,7 @@
     renderLeaderboard();
     renderSummary();
     renderRecent();
+    renderCourseList();
   }
 
   function bindEvents() {
@@ -84,7 +219,24 @@
     for (var i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('active', btns[i].dataset.mode === mode);
     }
-    document.getElementById('startBtn').textContent = mode === 'exam' ? '开始考核' : '开始练习';
+
+    var typeSection = document.querySelector('[data-type]').closest('.section');
+    var examConfig = document.getElementById('examConfig');
+    var coursePanel = document.getElementById('coursePanel');
+
+    if (mode === 'course') {
+      typeSection.style.display = 'none';
+      examConfig.style.display = 'none';
+      coursePanel.style.display = 'block';
+      document.getElementById('startBtn').style.display = 'none';
+      renderCourseList();
+    } else {
+      typeSection.style.display = 'block';
+      examConfig.style.display = 'block';
+      coursePanel.style.display = 'none';
+      document.getElementById('startBtn').style.display = 'block';
+      document.getElementById('startBtn').textContent = mode === 'exam' ? '开始考核' : '开始练习';
+    }
   }
 
   function setType(type) {
@@ -107,7 +259,16 @@
     document.getElementById('resultPanel').style.display = 'none';
     document.getElementById('statsPanel').style.display = 'flex';
 
-    if (state.mode === 'exam') {
+    if (state.mode !== 'course') {
+      state.courseId = null;
+      state.coursePassAccuracy = 0;
+      state.coursePassSpeed = 0;
+      state.courseNumLength = 0;
+    }
+
+    var effectiveMode = getEffectiveMode();
+
+    if (effectiveMode === 'exam') {
       document.getElementById('stopBtn').textContent = '结束考核';
       document.getElementById('stopBtn').style.display = 'block';
       document.getElementById('practiceActions').style.display = 'none';
@@ -259,7 +420,9 @@
     highlightKey(q, 0);
     bindInput();
 
-    if (state.mode === 'exam') {
+    var effectiveMode = getEffectiveMode();
+
+    if (effectiveMode === 'exam') {
       document.getElementById('questionTimePanel').style.display = 'flex';
       startQuestionTimer();
     } else {
@@ -278,12 +441,25 @@
     };
   }
 
+  function getEffectiveMode() {
+    if (state.mode === 'course' && state.courseId) {
+      for (var i = 0; i < COURSES.length; i++) {
+        if (COURSES[i].id === state.courseId) {
+          return COURSES[i].mode;
+        }
+      }
+    }
+    return state.mode;
+  }
+
   function handleKeyDown(e) {
     if (!state.isRunning) return;
 
+    var effectiveMode = getEffectiveMode();
+
     if (e.key === 'Backspace') {
       e.preventDefault();
-      if (state.mode === 'exam' && state.wrongThisQuestion) return;
+      if (effectiveMode === 'exam' && state.wrongThisQuestion) return;
       state.userInput = state.userInput.slice(0, -1);
       if (state.userInput.length === 0) state.wrongThisQuestion = false;
       updateInputDisplay();
@@ -301,7 +477,7 @@
         state.userInput += e.key;
         var pos = state.userInput.length - 1;
 
-        if (state.mode === 'exam' && state.userInput[pos] !== targetClean[pos]) {
+        if (effectiveMode === 'exam' && state.userInput[pos] !== targetClean[pos]) {
           state.wrongThisQuestion = true;
           clearInterval(state.questionTimer);
           state.totalChars += targetClean.length;
@@ -474,6 +650,9 @@
     document.getElementById('resultPanel').style.display = 'block';
 
     var title = record.mode === 'exam' ? '考核结果' : '练习结果';
+    if (state.courseId) {
+      title = '课程关卡结果';
+    }
     document.querySelector('#resultPanel h2').textContent = title;
 
     var grid = document.getElementById('resultGrid');
@@ -487,14 +666,49 @@
     var existingWrong = document.querySelector('.wrong-review');
     if (existingWrong) existingWrong.remove();
 
+    if (state.courseId) {
+      var passed = checkCoursePass(record);
+      var course = null;
+      for (var i = 0; i < COURSES.length; i++) {
+        if (COURSES[i].id === state.courseId) {
+          course = COURSES[i];
+          break;
+        }
+      }
+
+      var passHtml = '<div class="wrong-review" style="text-align:center">';
+      if (passed) {
+        passHtml += '<h3 style="color:var(--success);font-size:18px">🎉 恭喜通过！</h3>';
+        if (state.courseId < COURSES.length) {
+          passHtml += '<p style="margin-top:8px">下一关已解锁：' + COURSES[state.courseId].title + '</p>';
+        } else {
+          passHtml += '<p style="margin-top:8px">你已完成所有课程！</p>';
+        }
+      } else {
+        passHtml += '<h3 style="color:var(--error);font-size:18px">未达标</h3>';
+        if (course) {
+          passHtml += '<p style="margin-top:8px">要求：' + course.goal.replace('目标：', '') + '</p>';
+        }
+        passHtml += '<p style="margin-top:4px">继续练习后再挑战</p>';
+      }
+      passHtml += '</div>';
+      grid.insertAdjacentHTML('afterend', passHtml);
+      renderCourseList();
+    }
+
     if (state.wrongQuestions.length > 0) {
       var wrongHtml = '<div class="wrong-review"><h3>错题回顾</h3><table class="wrong-table"><thead><tr><th>#</th><th>题目</th><th>你的输入</th><th>原因</th></tr></thead><tbody>';
-      for (var i = 0; i < state.wrongQuestions.length; i++) {
-        var w = state.wrongQuestions[i];
-        wrongHtml += '<tr><td>' + (i + 1) + '</td><td>' + w.question + '</td><td>' + w.userAnswer + '</td><td>' + w.reason + '</td></tr>';
+      for (var j = 0; j < state.wrongQuestions.length; j++) {
+        var w = state.wrongQuestions[j];
+        wrongHtml += '<tr><td>' + (j + 1) + '</td><td>' + w.question + '</td><td>' + w.userAnswer + '</td><td>' + w.reason + '</td></tr>';
       }
       wrongHtml += '</tbody></table></div>';
-      grid.insertAdjacentHTML('afterend', wrongHtml);
+      var existingPass = document.querySelector('.wrong-review');
+      if (existingPass) {
+        existingPass.insertAdjacentHTML('afterend', wrongHtml);
+      } else {
+        grid.insertAdjacentHTML('afterend', wrongHtml);
+      }
     }
 
     renderSummary();
@@ -504,19 +718,20 @@
 
   function generateQuestions(type, count) {
     var questions = [];
+    var numLength = state.courseNumLength || 0;
     for (var i = 0; i < count; i++) {
-      questions.push(generateOne(type));
+      questions.push(generateOne(type, numLength));
     }
     return questions;
   }
 
-  function generateOne(type) {
+  function generateOne(type, numLength) {
     if (type === 'mixed') {
       var types = ['number', 'amount', 'card', 'small', 'large'];
       type = types[Math.floor(Math.random() * types.length)];
     }
     switch (type) {
-      case 'number': return genNumber();
+      case 'number': return genNumber(numLength);
       case 'amount': return genAmount();
       case 'card': return genCard();
       case 'small': return genSmall();
@@ -525,8 +740,8 @@
     }
   }
 
-  function genNumber() {
-    var len = 5 + Math.floor(Math.random() * 8);
+  function genNumber(length) {
+    var len = length || (5 + Math.floor(Math.random() * 8));
     var s = '';
     for (var i = 0; i < len; i++) {
       s += Math.floor(Math.random() * 10);
@@ -621,6 +836,99 @@
       renderSummary();
       renderRecent();
     }
+  }
+
+  function getCourseProgress() {
+    try {
+      return JSON.parse(localStorage.getItem(COURSE_KEY)) || { currentLevel: 1, completed: [] };
+    } catch (e) {
+      return { currentLevel: 1, completed: [] };
+    }
+  }
+
+  function saveCourseProgress(progress) {
+    localStorage.setItem(COURSE_KEY, JSON.stringify(progress));
+  }
+
+  function renderCourseList() {
+    var progress = getCourseProgress();
+    var container = document.getElementById('courseList');
+    var html = '';
+    var currentPhase = '';
+
+    for (var i = 0; i < COURSES.length; i++) {
+      var course = COURSES[i];
+      var isCompleted = progress.completed.indexOf(course.id) !== -1;
+      var isCurrent = course.id === progress.currentLevel;
+      var isLocked = course.id > progress.currentLevel && !isCompleted;
+
+      if (course.phase !== currentPhase) {
+        currentPhase = course.phase;
+        html += '<div style="font-size:12px;color:var(--text-sub);margin-top:8px;margin-bottom:4px;font-weight:600;">' + currentPhase + '</div>';
+      }
+
+      var statusClass = isCompleted ? 'completed' : (isCurrent ? 'active' : (isLocked ? 'locked' : ''));
+      var statusText = isCompleted ? '✓ 已通过' : (isCurrent ? '当前' : (isLocked ? '🔒' : ''));
+
+      html += '<div class="course-item ' + statusClass + '" data-course-id="' + course.id + '" ' + (isLocked ? '' : 'onclick="startCourseLevel(' + course.id + ')"') + '>';
+      html += '<div class="course-title">' + course.title;
+      if (statusText) html += '<span class="course-status ' + (isCompleted ? 'done' : 'current') + '">' + statusText + '</span>';
+      html += '</div>';
+      html += '<div class="course-desc">' + course.desc + '</div>';
+      html += '<div class="course-goal">' + course.goal + '</div>';
+      html += '</div>';
+    }
+
+    container.innerHTML = html;
+  }
+
+  function startCourseLevel(levelId) {
+    var course = null;
+    for (var i = 0; i < COURSES.length; i++) {
+      if (COURSES[i].id === levelId) {
+        course = COURSES[i];
+        break;
+      }
+    }
+    if (!course) return;
+
+    var progress = getCourseProgress();
+    if (levelId > progress.currentLevel) return;
+
+    state.mode = course.mode;
+    state.questionType = course.type;
+    state.totalQuestions = course.count;
+    state.courseId = course.id;
+    state.coursePassAccuracy = course.passAccuracy;
+    state.coursePassSpeed = course.passSpeed;
+    state.courseNumLength = course.numLength || 0;
+
+    startGame();
+  }
+
+  function checkCoursePass(record) {
+    if (!state.courseId) return;
+
+    var passed = true;
+    if (state.coursePassAccuracy > 0 && record.accuracy < state.coursePassAccuracy) {
+      passed = false;
+    }
+    if (state.coursePassSpeed > 0 && record.charsPerMinute < state.coursePassSpeed) {
+      passed = false;
+    }
+
+    if (passed) {
+      var progress = getCourseProgress();
+      if (progress.completed.indexOf(state.courseId) === -1) {
+        progress.completed.push(state.courseId);
+      }
+      if (state.courseId >= progress.currentLevel && state.courseId < COURSES.length) {
+        progress.currentLevel = state.courseId + 1;
+      }
+      saveCourseProgress(progress);
+    }
+
+    return passed;
   }
 
   function renderLeaderboard(sortField, filterType) {
@@ -735,4 +1043,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', init);
+
+  window.startCourseLevel = startCourseLevel;
 })();
