@@ -126,6 +126,17 @@ header h1 {
   font-size: 12px;
 }
 
+.practice-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.practice-actions .btn {
+  background: var(--bg);
+}
+
 .main {
   display: flex;
   flex-direction: column;

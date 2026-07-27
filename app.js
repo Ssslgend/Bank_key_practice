@@ -59,6 +59,9 @@
     document.getElementById('retryBtn').addEventListener('click', retryGame);
     document.getElementById('backBtn').addEventListener('click', goBack);
     document.getElementById('clearBtn').addEventListener('click', clearRecords);
+    document.getElementById('skipBtn').addEventListener('click', skipCurrent);
+    document.getElementById('resetBtn').addEventListener('click', resetInput);
+    document.getElementById('endPracticeBtn').addEventListener('click', function() { endGame(); });
 
     document.getElementById('sortField').addEventListener('change', function() {
       renderLeaderboard(this.value, document.getElementById('filterType').value);
@@ -103,8 +106,15 @@
   function startGame() {
     document.getElementById('resultPanel').style.display = 'none';
     document.getElementById('statsPanel').style.display = 'flex';
-    document.getElementById('stopBtn').textContent = state.mode === 'exam' ? '结束考核' : '结束练习';
-    document.getElementById('stopBtn').style.display = 'block';
+
+    if (state.mode === 'exam') {
+      document.getElementById('stopBtn').textContent = '结束考核';
+      document.getElementById('stopBtn').style.display = 'block';
+      document.getElementById('practiceActions').style.display = 'none';
+    } else {
+      document.getElementById('stopBtn').style.display = 'none';
+      document.getElementById('practiceActions').style.display = 'flex';
+    }
 
     state.questions = generateQuestions(state.questionType, state.totalQuestions);
     state.currentIndex = 0;
@@ -144,12 +154,39 @@
     document.getElementById('resultPanel').style.display = 'none';
     document.getElementById('statsPanel').style.display = 'none';
     document.getElementById('stopBtn').style.display = 'none';
+    document.getElementById('practiceActions').style.display = 'none';
     document.getElementById('targetDisplay').textContent = '点击"开始练习"';
     document.getElementById('inputDisplay').innerHTML = '';
     document.getElementById('hiddenInput').onkeydown = null;
     clearKeyHighlight();
     var existingWrong = document.querySelector('.wrong-review');
     if (existingWrong) existingWrong.remove();
+  }
+
+  function skipCurrent() {
+    if (!state.isRunning) return;
+    var target = state.questions[state.currentIndex];
+    var targetClean = target.replace(/,/g, '');
+    state.totalChars += targetClean.length;
+    state.wrongCount++;
+    state.wrongQuestions.push({
+      question: target,
+      userAnswer: state.userInput || '(跳过)',
+      reason: '跳过'
+    });
+    nextQuestion();
+  }
+
+  function resetInput() {
+    if (!state.isRunning) return;
+    state.userInput = '';
+    state.wrongThisQuestion = false;
+    var input = document.getElementById('hiddenInput');
+    input.value = '';
+    updateInputDisplay();
+    var target = state.questions[state.currentIndex];
+    highlightKey(target, 0);
+    input.focus();
   }
 
   function startElapsedTimer() {
@@ -433,6 +470,7 @@
   function showResult(record) {
     document.getElementById('statsPanel').style.display = 'none';
     document.getElementById('stopBtn').style.display = 'none';
+    document.getElementById('practiceActions').style.display = 'none';
     document.getElementById('resultPanel').style.display = 'block';
 
     var title = record.mode === 'exam' ? '考核结果' : '练习结果';
