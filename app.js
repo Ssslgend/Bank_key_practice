@@ -321,7 +321,7 @@
       renderLeaderboard(document.getElementById('sortField').value, this.value);
     });
 
-    document.querySelector('.game').addEventListener('click', function() {
+    document.querySelector('.game-card').addEventListener('click', function() {
       if (state.isRunning) {
         document.getElementById('hiddenInput').focus();
       }
@@ -340,22 +340,23 @@
       btns[i].classList.toggle('active', btns[i].dataset.mode === mode);
     }
 
-    var typeSection = document.querySelector('[data-type]').closest('.section');
+    var typeSection = document.getElementById('typeSection');
     var examConfig = document.getElementById('examConfig');
     var coursePanel = document.getElementById('coursePanel');
+    var startBtn = document.getElementById('startBtn');
 
     if (mode === 'course') {
-      typeSection.style.display = 'none';
-      examConfig.style.display = 'none';
-      coursePanel.style.display = 'block';
-      document.getElementById('startBtn').style.display = 'none';
+      if (typeSection) typeSection.style.display = 'none';
+      if (examConfig) examConfig.style.display = 'none';
+      if (coursePanel) coursePanel.style.display = 'block';
+      startBtn.style.display = 'none';
       renderCourseList();
     } else {
-      typeSection.style.display = 'block';
-      examConfig.style.display = 'block';
-      coursePanel.style.display = 'none';
-      document.getElementById('startBtn').style.display = 'block';
-      document.getElementById('startBtn').textContent = mode === 'exam' ? '开始考核' : '开始练习';
+      if (typeSection) typeSection.style.display = 'block';
+      if (examConfig) examConfig.style.display = 'block';
+      if (coursePanel) coursePanel.style.display = 'none';
+      startBtn.style.display = 'flex';
+      startBtn.innerHTML = '<span class="btn-icon">▶</span> ' + (mode === 'exam' ? '开始考核' : '开始练习');
     }
   }
 
@@ -387,13 +388,17 @@
     }
 
     var effectiveMode = getEffectiveMode();
+    var startBtn = document.getElementById('startBtn');
+    var stopBtn = document.getElementById('stopBtn');
+
+    startBtn.style.display = 'none';
 
     if (effectiveMode === 'exam') {
-      document.getElementById('stopBtn').textContent = '结束考核';
-      document.getElementById('stopBtn').style.display = 'block';
+      stopBtn.innerHTML = '<span class="btn-icon">⏹</span> 结束考核';
+      stopBtn.style.display = 'flex';
       document.getElementById('practiceActions').style.display = 'none';
     } else {
-      document.getElementById('stopBtn').style.display = 'none';
+      stopBtn.style.display = 'none';
       document.getElementById('practiceActions').style.display = 'flex';
     }
 
@@ -436,7 +441,8 @@
     document.getElementById('statsPanel').style.display = 'none';
     document.getElementById('stopBtn').style.display = 'none';
     document.getElementById('practiceActions').style.display = 'none';
-    document.getElementById('targetDisplay').textContent = '点击"开始练习"';
+    document.getElementById('startBtn').style.display = 'flex';
+    document.getElementById('targetDisplay').textContent = '点击开始按钮';
     document.getElementById('inputDisplay').innerHTML = '';
     document.getElementById('hiddenInput').onkeydown = null;
     clearKeyHighlight();
@@ -744,7 +750,7 @@
       if (target[i] === ',') continue;
       if (cleanIdx === inputLen) {
         var ch = target[i];
-        var key = document.querySelector('.key[data-k="' + ch + '"]');
+        var key = document.querySelector('.key-3d[data-k="' + ch + '"]');
         if (key) key.classList.add('hl');
         return;
       }
@@ -753,7 +759,7 @@
   }
 
   function clearKeyHighlight() {
-    var keys = document.querySelectorAll('.key');
+    var keys = document.querySelectorAll('.key-3d');
     for (var i = 0; i < keys.length; i++) {
       keys[i].classList.remove('hl');
     }
@@ -806,7 +812,10 @@
     if (state.courseId) {
       title = '课程关卡结果';
     }
-    document.querySelector('#resultPanel h2').textContent = title;
+    var titleEl = document.getElementById('resultTitle');
+    if (titleEl) titleEl.textContent = title;
+    var h2 = document.querySelector('#resultPanel h2');
+    if (h2) h2.textContent = title;
 
     var grid = document.getElementById('resultGrid');
     grid.innerHTML =
