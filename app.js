@@ -107,7 +107,10 @@
     updateToggle: function() {
       var el = document.getElementById('soundToggle');
       if (el) {
-        el.textContent = this.muted ? '🔇' : '🔊';
+        var icon = el.querySelector('.sound-icon');
+        if (icon) {
+          icon.textContent = this.muted ? '🔇' : '🔊';
+        }
         el.classList.toggle('muted', this.muted);
       }
     },
@@ -120,141 +123,21 @@
   };
 
   var COURSES = [
-    {
-      id: 1,
-      phase: '基础入门',
-      title: '第一关：4位数字',
-      desc: '纯数字 4位',
-      type: 'number',
-      numLength: 4,
-      count: 10,
-      mode: 'practice',
-      goal: '练习，熟悉数字键盘',
-      passAccuracy: 0,
-      passSpeed: 0
-    },
-    {
-      id: 2,
-      phase: '基础入门',
-      title: '第二关：6位数字',
-      desc: '纯数字 6位',
-      type: 'number',
-      numLength: 6,
-      count: 15,
-      mode: 'practice',
-      goal: '练习，提升输入流畅度',
-      passAccuracy: 0,
-      passSpeed: 0
-    },
-    {
-      id: 3,
-      phase: '基础入门',
-      title: '第三关：数字考核',
-      desc: '纯数字 4-12位 | 考核20题',
-      type: 'number',
-      numLength: 0,
-      count: 20,
-      mode: 'exam',
-      goal: '目标：准确率≥90%，速度≥80CPM',
-      passAccuracy: 90,
-      passSpeed: 80
-    },
-    {
-      id: 4,
-      phase: '格式进阶',
-      title: '第四关：小金额',
-      desc: '小金额 0.xx格式',
-      type: 'small',
-      numLength: 0,
-      count: 15,
-      mode: 'practice',
-      goal: '练习小数点输入',
-      passAccuracy: 0,
-      passSpeed: 0
-    },
-    {
-      id: 5,
-      phase: '格式进阶',
-      title: '第五关：金额格式',
-      desc: '金额 x,xxx.xx格式',
-      type: 'amount',
-      numLength: 0,
-      count: 15,
-      mode: 'practice',
-      goal: '练习逗号分隔金额',
-      passAccuracy: 0,
-      passSpeed: 0
-    },
-    {
-      id: 6,
-      phase: '格式进阶',
-      title: '第六关：金额考核',
-      desc: '混合金额 | 考核20题',
-      type: 'amount',
-      numLength: 0,
-      count: 20,
-      mode: 'exam',
-      goal: '目标：准确率≥85%，速度≥70CPM',
-      passAccuracy: 85,
-      passSpeed: 70
-    },
-    {
-      id: 7,
-      phase: '银行专项',
-      title: '第七关：银行卡号',
-      desc: '银行卡号 16/19位',
-      type: 'card',
-      numLength: 0,
-      count: 10,
-      mode: 'practice',
-      goal: '练习空格分隔的长数字',
-      passAccuracy: 0,
-      passSpeed: 0
-    },
-    {
-      id: 8,
-      phase: '银行专项',
-      title: '第八关：银行卡考核',
-      desc: '银行卡号 | 考核15题',
-      type: 'card',
-      numLength: 0,
-      count: 15,
-      mode: 'exam',
-      goal: '目标：准确率≥80%，速度≥60CPM',
-      passAccuracy: 80,
-      passSpeed: 60
-    },
-    {
-      id: 9,
-      phase: '综合考核',
-      title: '第九关：混合练习',
-      desc: '混合题型 | 练习20题',
-      type: 'mixed',
-      numLength: 0,
-      count: 20,
-      mode: 'practice',
-      goal: '综合练习所有题型',
-      passAccuracy: 0,
-      passSpeed: 0
-    },
-    {
-      id: 10,
-      phase: '综合考核',
-      title: '第十关：终极考核',
-      desc: '混合题型 | 考核50题',
-      type: 'mixed',
-      numLength: 0,
-      count: 50,
-      mode: 'exam',
-      goal: '目标：准确率≥90%，速度≥100CPM',
-      passAccuracy: 90,
-      passSpeed: 100
-    }
+    { id: 1, phase: '基础入门', title: '第一关：4位数字', desc: '纯数字 4位', type: 'number', numLength: 4, count: 10, mode: 'practice', goal: '练习，熟悉数字键盘', passAccuracy: 0, passSpeed: 0 },
+    { id: 2, phase: '基础入门', title: '第二关：6位数字', desc: '纯数字 6位', type: 'number', numLength: 6, count: 15, mode: 'practice', goal: '练习，提升输入流畅度', passAccuracy: 0, passSpeed: 0 },
+    { id: 3, phase: '基础入门', title: '第三关：数字考核', desc: '纯数字 4-12位 | 考核20题', type: 'number', numLength: 0, count: 20, mode: 'exam', goal: '目标：准确率≥90%，速度≥80CPM', passAccuracy: 90, passSpeed: 80 },
+    { id: 4, phase: '格式进阶', title: '第四关：小金额', desc: '小金额 0.xx格式', type: 'small', numLength: 0, count: 15, mode: 'practice', goal: '练习小数点输入', passAccuracy: 0, passSpeed: 0 },
+    { id: 5, phase: '格式进阶', title: '第五关：金额格式', desc: '金额 x,xxx.xx格式', type: 'amount', numLength: 0, count: 15, mode: 'practice', goal: '练习逗号分隔金额', passAccuracy: 0, passSpeed: 0 },
+    { id: 6, phase: '格式进阶', title: '第六关：金额考核', desc: '混合金额 | 考核20题', type: 'amount', numLength: 0, count: 20, mode: 'exam', goal: '目标：准确率≥85%，速度≥70CPM', passAccuracy: 85, passSpeed: 70 },
+    { id: 7, phase: '银行专项', title: '第七关：银行卡号', desc: '银行卡号 16/19位', type: 'card', numLength: 0, count: 10, mode: 'practice', goal: '练习空格分隔的长数字', passAccuracy: 0, passSpeed: 0 },
+    { id: 8, phase: '银行专项', title: '第八关：银行卡考核', desc: '银行卡号 | 考核15题', type: 'card', numLength: 0, count: 15, mode: 'exam', goal: '目标：准确率≥80%，速度≥60CPM', passAccuracy: 80, passSpeed: 60 },
+    { id: 9, phase: '综合考核', title: '第九关：混合练习', desc: '混合题型 | 练习20题', type: 'mixed', numLength: 0, count: 20, mode: 'practice', goal: '综合练习所有题型', passAccuracy: 0, passSpeed: 0 },
+    { id: 10, phase: '综合考核', title: '第十关：终极考核', desc: '混合题型 | 考核50题', type: 'mixed', numLength: 0, count: 50, mode: 'exam', goal: '目标：准确率≥90%，速度≥100CPM', passAccuracy: 90, passSpeed: 100 }
   ];
 
   var state = {
     mode: 'practice',
-    questionType: 'mixed',
+    questionType: 'number',
     totalQuestions: 20,
     questions: [],
     currentIndex: 0,
@@ -270,7 +153,12 @@
     wrongThisQuestion: false,
     wrongQuestions: [],
     totalElapsed: 0,
-    lastConfig: null
+    lastConfig: null,
+    courseId: null,
+    coursePassAccuracy: 0,
+    coursePassSpeed: 0,
+    courseNumLength: 0,
+    waitingForNext: false
   };
 
   function init() {
@@ -321,12 +209,15 @@
       renderLeaderboard(document.getElementById('sortField').value, this.value);
     });
 
-    document.querySelector('.game-card').addEventListener('click', function() {
-      if (state.isRunning) {
-        document.getElementById('hiddenInput').focus();
-      }
-      Sound.resume();
-    });
+    var gameCard = document.querySelector('.game-card');
+    if (gameCard) {
+      gameCard.addEventListener('click', function() {
+        if (state.isRunning) {
+          document.getElementById('hiddenInput').focus();
+        }
+        Sound.resume();
+      });
+    }
 
     document.getElementById('soundToggle').addEventListener('click', function() {
       Sound.toggle();
@@ -376,6 +267,24 @@
     }
   }
 
+  function getEffectiveMode() {
+    if (state.mode === 'course' && state.courseId) {
+      for (var i = 0; i < COURSES.length; i++) {
+        if (COURSES[i].id === state.courseId) {
+          return COURSES[i].mode;
+        }
+      }
+    }
+    return state.mode;
+  }
+
+  function getCourseById(id) {
+    for (var i = 0; i < COURSES.length; i++) {
+      if (COURSES[i].id === id) return COURSES[i];
+    }
+    return null;
+  }
+
   function startGame() {
     document.getElementById('resultPanel').style.display = 'none';
     document.getElementById('statsPanel').style.display = 'flex';
@@ -413,6 +322,7 @@
     state.wrongThisQuestion = false;
     state.wrongQuestions = [];
     state.totalElapsed = 0;
+    state.waitingForNext = false;
     state.lastConfig = {
       mode: state.mode,
       questionType: state.questionType,
@@ -435,6 +345,7 @@
 
   function goBack() {
     state.isRunning = false;
+    state.waitingForNext = false;
     clearInterval(state.timer);
     clearInterval(state.questionTimer);
     document.getElementById('resultPanel').style.display = 'none';
@@ -446,12 +357,11 @@
     document.getElementById('inputDisplay').innerHTML = '';
     document.getElementById('hiddenInput').onkeydown = null;
     clearKeyHighlight();
-    var existingWrong = document.querySelector('.wrong-review');
-    if (existingWrong) existingWrong.remove();
+    removeWrongReview();
   }
 
   function skipCurrent() {
-    if (!state.isRunning) return;
+    if (!state.isRunning || state.waitingForNext) return;
     var target = state.questions[state.currentIndex];
     var targetClean = target.replace(/,/g, '');
     state.totalChars += targetClean.length;
@@ -465,7 +375,7 @@
   }
 
   function resetInput() {
-    if (!state.isRunning) return;
+    if (!state.isRunning || state.waitingForNext) return;
     state.userInput = '';
     state.wrongThisQuestion = false;
     var input = document.getElementById('hiddenInput');
@@ -487,7 +397,8 @@
 
   function startQuestionTimer() {
     clearInterval(state.questionTimer);
-    if (state.mode !== 'exam') return;
+    var effectiveMode = getEffectiveMode();
+    if (effectiveMode !== 'exam') return;
 
     state.questionTimeLeft = TIME_PER_QUESTION;
     updateQuestionTime();
@@ -513,6 +424,8 @@
 
   function skipQuestion() {
     clearInterval(state.questionTimer);
+    if (state.waitingForNext) return;
+    state.waitingForNext = true;
     var target = state.questions[state.currentIndex];
     var targetClean = target.replace(/,/g, '');
     state.totalChars += targetClean.length;
@@ -524,7 +437,10 @@
       reason: '超时'
     });
     showSkipFeedback('超时');
-    setTimeout(function() { nextQuestion(); }, 400);
+    setTimeout(function() {
+      state.waitingForNext = false;
+      nextQuestion();
+    }, 400);
   }
 
   function showSkipFeedback(reason) {
@@ -534,7 +450,12 @@
 
   function updateTimeStat() {
     var el = document.getElementById('statTime');
-    el.textContent = state.totalElapsed.toFixed(1);
+    var effectiveMode = getEffectiveMode();
+    if (effectiveMode === 'exam') {
+      el.textContent = state.questionTimeLeft.toFixed(1);
+    } else {
+      el.textContent = state.totalElapsed.toFixed(1);
+    }
   }
 
   function showQuestion() {
@@ -542,6 +463,7 @@
     document.getElementById('targetDisplay').textContent = q;
     state.userInput = '';
     state.wrongThisQuestion = false;
+    state.waitingForNext = false;
     updateInputDisplay();
     updateProgress();
     highlightKey(q, 0);
@@ -568,17 +490,6 @@
     };
   }
 
-  function getEffectiveMode() {
-    if (state.mode === 'course' && state.courseId) {
-      for (var i = 0; i < COURSES.length; i++) {
-        if (COURSES[i].id === state.courseId) {
-          return COURSES[i].mode;
-        }
-      }
-    }
-    return state.mode;
-  }
-
   function animateKey(key) {
     var el = document.querySelector('.key-3d[data-k="' + key + '"]');
     if (el) {
@@ -598,7 +509,7 @@
   }
 
   function handleKeyDown(e) {
-    if (!state.isRunning) return;
+    if (!state.isRunning || state.waitingForNext) return;
 
     var effectiveMode = getEffectiveMode();
     Sound.resume();
@@ -625,15 +536,13 @@
       if (state.userInput.length < targetClean.length) {
         state.userInput += e.key;
         var pos = state.userInput.length - 1;
+        var isCorrect = state.userInput[pos] === targetClean[pos];
 
-        if (state.userInput[pos] === targetClean[pos]) {
-          flashKey(e.key, 'correct');
-        } else {
-          flashKey(e.key, 'wrong');
-        }
+        flashKey(e.key, isCorrect ? 'correct' : 'wrong');
 
-        if (effectiveMode === 'exam' && state.userInput[pos] !== targetClean[pos]) {
+        if (effectiveMode === 'exam' && !isCorrect) {
           state.wrongThisQuestion = true;
+          state.waitingForNext = true;
           clearInterval(state.questionTimer);
           state.totalChars += targetClean.length;
           state.wrongCount++;
@@ -644,7 +553,10 @@
           });
           Sound.play('wrong');
           showSkipFeedback('输入错误');
-          setTimeout(function() { nextQuestion(); }, 400);
+          setTimeout(function() {
+            state.waitingForNext = false;
+            nextQuestion();
+          }, 400);
           return;
         }
 
@@ -771,8 +683,16 @@
     }, 50);
   }
 
+  function removeWrongReview() {
+    var items = document.querySelectorAll('.wrong-review');
+    for (var i = 0; i < items.length; i++) {
+      items[i].remove();
+    }
+  }
+
   function endGame() {
     state.isRunning = false;
+    state.waitingForNext = false;
     clearInterval(state.timer);
     clearInterval(state.questionTimer);
     document.getElementById('hiddenInput').onkeydown = null;
@@ -784,9 +704,11 @@
     var answered = state.correctCount + state.wrongCount;
     var accuracy = answered > 0 ? Math.round(state.correctCount / answered * 100) : 100;
 
+    var effectiveMode = getEffectiveMode();
+
     var record = {
       id: generateId(),
-      mode: state.mode,
+      mode: effectiveMode,
       questionType: state.questionType,
       totalQuestions: state.questions.length,
       correctCount: state.correctCount,
@@ -814,8 +736,6 @@
     }
     var titleEl = document.getElementById('resultTitle');
     if (titleEl) titleEl.textContent = title;
-    var h2 = document.querySelector('#resultPanel h2');
-    if (h2) h2.textContent = title;
 
     var grid = document.getElementById('resultGrid');
     grid.innerHTML =
@@ -825,25 +745,21 @@
       '<div class="item"><div class="val">' + record.accuracy + '%</div><div class="lbl">准确率</div></div>' +
       '<div class="item"><div class="val">' + record.charsPerMinute + '</div><div class="lbl">字符/分钟</div></div>';
 
-    var existingWrong = document.querySelector('.wrong-review');
-    if (existingWrong) existingWrong.remove();
+    removeWrongReview();
 
     if (state.courseId) {
       var passed = checkCoursePass(record);
-      var course = null;
-      for (var i = 0; i < COURSES.length; i++) {
-        if (COURSES[i].id === state.courseId) {
-          course = COURSES[i];
-          break;
-        }
-      }
+      var course = getCourseById(state.courseId);
 
       var passHtml = '<div class="wrong-review" style="text-align:center">';
       if (passed) {
         Sound.play('levelup');
         passHtml += '<h3 style="color:var(--success);font-size:18px">🎉 恭喜通过！</h3>';
         if (state.courseId < COURSES.length) {
-          passHtml += '<p style="margin-top:8px">下一关已解锁：' + COURSES[state.courseId].title + '</p>';
+          var nextCourse = getCourseById(state.courseId + 1);
+          if (nextCourse) {
+            passHtml += '<p style="margin-top:8px">下一关已解锁：' + nextCourse.title + '</p>';
+          }
         } else {
           passHtml += '<p style="margin-top:8px">你已完成所有课程！</p>';
         }
@@ -899,7 +815,7 @@
       case 'card': return genCard();
       case 'small': return genSmall();
       case 'large': return genLarge();
-      default: return genNumber();
+      default: return genNumber(numLength);
     }
   }
 
@@ -975,12 +891,11 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
     } catch (e) {
       try {
-        var records = getRecords();
-        if (records.length > 100) records.length = 100;
-        records.unshift(record);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      } catch (e2) {
-      }
+        var fallback = getRecords();
+        if (fallback.length > 100) fallback.length = 100;
+        fallback.unshift(record);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(fallback));
+      } catch (e2) {}
     }
   }
 
@@ -1016,6 +931,7 @@
   function renderCourseList() {
     var progress = getCourseProgress();
     var container = document.getElementById('courseList');
+    if (!container) return;
     var html = '';
     var currentPhase = '';
 
@@ -1027,7 +943,7 @@
 
       if (course.phase !== currentPhase) {
         currentPhase = course.phase;
-        html += '<div style="font-size:12px;color:var(--text-sub);margin-top:8px;margin-bottom:4px;font-weight:600;">' + currentPhase + '</div>';
+        html += '<div style="font-size:12px;color:var(--text-secondary);margin-top:8px;margin-bottom:4px;font-weight:600;">' + currentPhase + '</div>';
       }
 
       var statusClass = isCompleted ? 'completed' : (isCurrent ? 'active' : (isLocked ? 'locked' : ''));
@@ -1046,19 +962,13 @@
   }
 
   function startCourseLevel(levelId) {
-    var course = null;
-    for (var i = 0; i < COURSES.length; i++) {
-      if (COURSES[i].id === levelId) {
-        course = COURSES[i];
-        break;
-      }
-    }
+    var course = getCourseById(levelId);
     if (!course) return;
 
     var progress = getCourseProgress();
     if (levelId > progress.currentLevel) return;
 
-    state.mode = course.mode;
+    state.mode = 'course';
     state.questionType = course.type;
     state.totalQuestions = course.count;
     state.courseId = course.id;
@@ -1070,7 +980,7 @@
   }
 
   function checkCoursePass(record) {
-    if (!state.courseId) return;
+    if (!state.courseId) return false;
 
     var passed = true;
     if (state.coursePassAccuracy > 0 && record.accuracy < state.coursePassAccuracy) {
@@ -1085,8 +995,8 @@
       if (progress.completed.indexOf(state.courseId) === -1) {
         progress.completed.push(state.courseId);
       }
-      if (state.courseId >= progress.currentLevel && state.courseId < COURSES.length) {
-        progress.currentLevel = state.courseId + 1;
+      if (state.courseId < COURSES.length) {
+        progress.currentLevel = Math.max(progress.currentLevel, state.courseId + 1);
       }
       saveCourseProgress(progress);
     }
@@ -1099,6 +1009,7 @@
     filterType = filterType || 'all';
     var records = getRecords();
     var tbody = document.getElementById('leaderboardBody');
+    if (!tbody) return;
 
     var filtered = records;
 
@@ -1125,9 +1036,13 @@
     var limit = Math.min(filtered.length, 50);
     for (var i = 0; i < limit; i++) {
       var r = filtered[i];
+      var modeLabel = '练习';
+      if (r.mode === 'exam') modeLabel = '考核';
+      else if (r.mode === 'course') modeLabel = '课程';
+
       html += '<tr>' +
         '<td>' + (i + 1) + '</td>' +
-        '<td>' + (r.mode === 'exam' ? '考核' : '练习') + '</td>' +
+        '<td>' + modeLabel + '</td>' +
         '<td>' + typeLabel(r.questionType) + '</td>' +
         '<td>' + r.totalQuestions + '</td>' +
         '<td>' + r.correctCount + '</td>' +
@@ -1144,6 +1059,7 @@
   function renderSummary() {
     var records = getRecords();
     var el = document.getElementById('summaryStats');
+    if (!el) return;
 
     if (!records.length) {
       el.innerHTML = '<p>暂无记录</p>';
@@ -1172,6 +1088,7 @@
   function renderRecent() {
     var records = getRecords();
     var el = document.getElementById('recentRecords');
+    if (!el) return;
 
     var recent = records.slice(0, 10);
 
@@ -1183,8 +1100,12 @@
     var html = '';
     for (var i = 0; i < recent.length; i++) {
       var r = recent[i];
+      var modeLabel = '练习';
+      if (r.mode === 'exam') modeLabel = '考核';
+      else if (r.mode === 'course') modeLabel = '课程';
+
       html += '<div class="record-item">' +
-        (r.mode === 'exam' ? '考核' : '练习') + ' | ' +
+        modeLabel + ' | ' +
         r.createdAt + ' | ' +
         r.charsPerMinute + ' CPM | ' +
         r.accuracy + '%' +
