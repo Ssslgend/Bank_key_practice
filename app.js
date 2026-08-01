@@ -1,1048 +1,612 @@
 (function() {
   'use strict';
 
-  var STORAGE_KEY = 'bank_keypad_records';
-  var COURSE_KEY = 'bank_keypad_course';
-  var TIME_PER_QUESTION = 20;
+  var STORAGE_KEY = 'bank_business_records';
+  var WRONG_KEY = 'bank_business_wrong';
 
-  var Sound = {
-    ctx: null,
-    muted: false,
+  var QUESTIONS = [
+    // 查询类业务 (10001-10020)
+    { id: 'B001', businessCode: '10001', businessName: '账户余额查询', category: '查询类业务', difficulty: '初级', description: '客户到柜面查询本人储蓄账户余额。', reference: { accountName: '张伟', accountNumber: '6222000012345678', accountType: '一类户', currency: '人民币', balance: '58,320.00' }, fields: [{ name: '账号', type: 'text', value: '6222000012345678' }] },
+    { id: 'B002', businessCode: '10002', businessName: '客户信息查询', category: '查询类业务', difficulty: '初级', description: '柜员根据客户要求查询客户基本信息。', reference: { customerName: '李娜', idType: '居民身份证', idNumber: '110101199003071234', phone: '13800138000', address: '北京市朝阳区建国路88号' }, fields: [{ name: '客户姓名', type: 'text', value: '李娜' }, { name: '身份证号', type: 'text', value: '110101199003071234' }] },
+    { id: 'B003', businessCode: '10003', businessName: '交易明细查询', category: '查询类业务', difficulty: '初级', description: '客户查询指定时间段内的账户交易明细。', reference: { accountNumber: '6222000098765432', startDate: '20260101', endDate: '20260801', transactionCount: '15' }, fields: [{ name: '账号', type: 'text', value: '6222000098765432' }, { name: '开始日期', type: 'text', value: '20260101' }, { name: '结束日期', type: 'text', value: '20260801' }] },
+    { id: 'B004', businessCode: '10004', businessName: '贷款余额查询', category: '查询类业务', difficulty: '中级', description: '客户查询个人住房贷款剩余本金和还款计划。', reference: { loanAccount: 'DK2023010001', borrower: '王强', loanType: '个人住房贷款', remainingPrincipal: '458,000.00', nextPaymentDate: '20260901' }, fields: [{ name: '贷款账号', type: 'text', value: 'DK2023010001' }, { name: '借款人', type: 'text', value: '王强' }] },
+    { id: 'B005', businessCode: '10005', businessName: '账户状态查询', category: '查询类业务', difficulty: '初级', description: '查询账户当前状态及冻结信息。', reference: { accountNumber: '6222000055556666', status: '正常', openDate: '20200315', branch: '中国工商银行北京分行' }, fields: [{ name: '账号', type: 'text', value: '6222000055556666' }] },
+    { id: 'B006', businessCode: '10006', businessName: '利率查询', category: '查询类业务', difficulty: '初级', description: '查询当前储蓄存款利率。', reference: { depositType: '整存整取', term: '一年', rate: '1.75%', effectiveDate: '20240101' }, fields: [{ name: '存款类型', type: 'select', value: '整存整取', options: ['整存整取', '零存整取', '活期'] }, { name: '期限', type: 'select', value: '一年', options: ['三个月', '半年', '一年', '三年', '五年'] }] },
+    { id: 'B007', businessCode: '10007', businessName: '手续费查询', category: '查询类业务', difficulty: '初级', description: '查询跨行转账手续费标准。', reference: { transferType: '跨行转账', amount: '10000', fee: '5.00', channel: '柜台' }, fields: [{ name: '转账类型', type: 'select', value: '跨行转账', options: ['行内转账', '跨行转账', '同城转账'] }, { name: '金额', type: 'text', value: '10000' }] },
+    { id: 'B008', businessCode: '10008', businessName: '信用卡账单查询', category: '查询类业务', difficulty: '中级', description: '客户查询信用卡当期账单明细。', reference: { cardNumber: '6225880112345678', billMonth: '202607', totalAmount: '12,580.00', minPayment: '1,258.00', dueDate: '20260825' }, fields: [{ name: '卡号', type: 'text', value: '6225880112345678' }, { name: '账单月份', type: 'text', value: '202607' }] },
+    { id: 'B009', businessCode: '10009', businessName: '外汇牌价查询', category: '查询类业务', difficulty: '中级', description: '查询当日外汇买入卖出牌价。', reference: { currency: '美元', buyRate: '720.50', sellRate: '723.50', middleRate: '722.00', date: '20260801' }, fields: [{ name: '币种', type: 'select', value: '美元', options: ['美元', '欧元', '日元', '英镑'] }, { name: '日期', type: 'text', value: '20260801' }] },
+    { id: 'B010', businessCode: '10010', businessName: '理财产品查询', category: '查询类业务', difficulty: '中级', description: '客户查询在售理财产品列表。', reference: { productName: '稳利宝90天', expectedReturn: '3.85%', riskLevel: '中低', minAmount: '10000', term: '90天' }, fields: [{ name: '产品名称', type: 'text', value: '稳利宝90天' }] },
+    { id: 'B011', businessCode: '10011', businessName: '客户等级查询', category: '查询类业务', difficulty: '初级', description: '查询客户星级等级和权益。', reference: { customerName: '赵敏', level: '五星级', points: '28500', validUntil: '20270101' }, fields: [{ name: '客户姓名', type: 'text', value: '赵敏' }] },
+    { id: 'B012', businessCode: '10012', businessName: '定期存款查询', category: '查询类业务', difficulty: '初级', description: '查询客户名下所有定期存款。', reference: { customerName: '刘洋', depositCount: '3', totalAmount: '150,000.00', maturityDate: '20270315' }, fields: [{ name: '客户姓名', type: 'text', value: '刘洋' }] },
+    { id: 'B013', businessCode: '10013', businessName: '电子回单查询', category: '查询类业务', difficulty: '中级', description: '根据交易流水号查询电子回单。', reference: { transactionId: 'TXN20260801001', amount: '5000.00', date: '20260801', type: '转账' }, fields: [{ name: '交易流水号', type: 'text', value: 'TXN20260801001' }] },
+    { id: 'B014', businessCode: '10014', businessName: '账户开户行查询', category: '查询类业务', difficulty: '初级', description: '查询账户的开户行信息。', reference: { accountNumber: '6222000011112222', branch: '中国工商银行北京朝阳支行', branchCode: '102100099999' }, fields: [{ name: '账号', type: 'text', value: '6222000011112222' }] },
+    { id: 'B015', businessCode: '10015', businessName: '密码状态查询', category: '查询类业务', difficulty: '初级', description: '查询账户密码状态。', reference: { accountNumber: '6222000033334444', passwordStatus: '正常', lastChangeDate: '20260501' }, fields: [{ name: '账号', type: 'text', value: '6222000033334444' }] },
+    { id: 'B016', businessCode: '10016', businessName: '签约关系查询', category: '查询类业务', difficulty: '中级', description: '查询账户的代扣代缴签约关系。', reference: { accountNumber: '6222000077778888', signType: '水电费代扣', signDate: '20240101', status: '正常' }, fields: [{ name: '账号', type: 'text', value: '6222000077778888' }] },
+    { id: 'B017', businessCode: '10017', businessName: '对账单查询', category: '查询类业务', difficulty: '中级', description: '查询企业对账单信息。', reference: { companyName: '北京科技有限公司', accountNumber: '0200001234567890123', period: '202607', balance: '258,900.00' }, fields: [{ name: '企业名称', type: 'text', value: '北京科技有限公司' }, { name: '账号', type: 'text', value: '0200001234567890123' }] },
+    { id: 'B018', businessCode: '10018', businessName: '征信报告查询', category: '查询类业务', difficulty: '高级', description: '客户授权查询个人征信报告。', reference: { customerName: '陈晨', idNumber: '310101198805156789', queryReason: '贷款审批', reportDate: '20260801' }, fields: [{ name: '客户姓名', type: 'text', value: '陈晨' }, { name: '身份证号', type: 'text', value: '310101198805156789' }, { name: '查询原因', type: 'select', value: '贷款审批', options: ['贷款审批', '信用卡审批', '本人查询'] }] },
+    { id: 'B019', businessCode: '10019', businessName: '积分查询', category: '查询类业务', difficulty: '初级', description: '查询客户银行卡积分余额。', reference: { cardNumber: '6222000012349999', points: '15800', expiryDate: '20270101' }, fields: [{ name: '卡号', type: 'text', value: '6222000012349999' }] },
+    { id: 'B020', businessCode: '10020', businessName: '限额查询', category: '查询类业务', difficulty: '初级', description: '查询账户转账限额设置。', reference: { accountNumber: '6222000055557777', dailyLimit: '50000', singleLimit: '20000', channel: '网银' }, fields: [{ name: '账号', type: 'text', value: '6222000055557777' }] },
 
-    init: function() {
-      try {
-        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-      } catch(e) {
-        this.ctx = null;
-      }
-      this.muted = localStorage.getItem('bank_keypad_muted') === 'true';
-      this.updateToggle();
-    },
+    // 存取款业务 (20001-20020)
+    { id: 'B021', businessCode: '20001', businessName: '现金存款', category: '存取款业务', difficulty: '初级', description: '客户到柜台办理现金存款业务。', reference: { accountNumber: '6222000012345678', accountName: '张伟', amount: '5000', currency: '人民币' }, fields: [{ name: '账号', type: 'text', value: '6222000012345678' }, { name: '金额', type: 'text', value: '5000' }, { name: '币种', type: 'select', value: '人民币', options: ['人民币', '美元', '欧元'] }] },
+    { id: 'B022', businessCode: '20002', businessName: '现金取款', category: '存取款业务', difficulty: '初级', description: '客户持卡到柜台办理现金取款。', reference: { cardNumber: '6222000098765432', accountName: '李娜', amount: '2000', currency: '人民币' }, fields: [{ name: '卡号', type: 'text', value: '6222000098765432' }, { name: '金额', type: 'text', value: '2000' }] },
+    { id: 'B023', businessCode: '20003', businessName: '定期存入', category: '存取款业务', difficulty: '中级', description: '客户办理定期存款开户。', reference: { accountNumber: '6222000055556666', accountName: '王强', amount: '100000', term: '一年', rate: '1.75%' }, fields: [{ name: '账号', type: 'text', value: '6222000055556666' }, { name: '金额', type: 'text', value: '100000' }, { name: '期限', type: 'select', value: '一年', options: ['三个月', '半年', '一年', '三年', '五年'] }] },
+    { id: 'B024', businessCode: '20004', businessName: '定期支取', category: '存取款业务', difficulty: '中级', description: '客户提前支取定期存款。', reference: { depositAccount: 'DT2025010001', accountName: '赵敏', principal: '50000', interest: '437.50', penalty: '87.50' }, fields: [{ name: '定期账号', type: 'text', value: 'DT2025010001' }, { name: '本金', type: 'text', value: '50000' }] },
+    { id: 'B025', businessCode: '20005', businessName: '零存整取', category: '存取款业务', difficulty: '中级', description: '客户办理零存整取业务。', reference: { accountNumber: '6222000011112222', accountName: '刘洋', monthlyAmount: '2000', term: '一年' }, fields: [{ name: '账号', type: 'text', value: '6222000011112222' }, { name: '月存金额', type: 'text', value: '2000' }, { name: '期限', type: 'select', value: '一年', options: ['一年', '三年', '五年'] }] },
+    { id: 'B026', businessCode: '20006', businessName: '存本取息', category: '存取款业务', difficulty: '中级', description: '客户办理存本取息业务。', reference: { accountNumber: '6222000033334444', accountName: '陈晨', principal: '200000', term: '三年', monthlyInterest: '583.33' }, fields: [{ name: '账号', type: 'text', value: '6222000033334444' }, { name: '本金', type: 'text', value: '200000' }, { name: '期限', type: 'select', value: '三年', options: ['一年', '三年', '五年'] }] },
+    { id: 'B027', businessCode: '20007', businessName: '大额现金存款', category: '存取款业务', difficulty: '高级', description: '客户存入大额现金需登记。', reference: { accountNumber: '6222000077778888', accountName: '周杰', amount: '200000', source: '经营收入', idType: '居民身份证', idNumber: '440101199208123456' }, fields: [{ name: '账号', type: 'text', value: '6222000077778888' }, { name: '金额', type: 'text', value: '200000' }, { name: '现金来源', type: 'text', value: '经营收入' }, { name: '身份证号', type: 'text', value: '440101199208123456' }] },
+    { id: 'B028', businessCode: '20008', businessName: '大额现金取款', category: '存取款业务', difficulty: '高级', description: '客户支取大额现金需提前预约。', reference: { accountNumber: '6222000099990000', accountName: '吴磊', amount: '150000', appointmentId: 'APT20260801001' }, fields: [{ name: '账号', type: 'text', value: '6222000099990000' }, { name: '金额', type: 'text', value: '150000' }, { name: '预约编号', type: 'text', value: 'APT20260801001' }] },
+    { id: 'B029', businessCode: '20009', businessName: '外币兑换', category: '存取款业务', difficulty: '高级', description: '客户将美元兑换为人民币。', reference: { customerName: '孙丽', idNumber: '110101199506071234', usdAmount: '5000', rate: '720.50', cnyAmount: '36025.00' }, fields: [{ name: '客户姓名', type: 'text', value: '孙丽' }, { name: '身份证号', type: 'text', value: '110101199506071234' }, { name: '美元金额', type: 'text', value: '5000' }, { name: '人民币金额', type: 'text', value: '36025' }] },
+    { id: 'B030', businessCode: '20010', businessName: '整存零取', category: '存取款业务', difficulty: '中级', description: '客户办理整存零取业务。', reference: { accountNumber: '6222000022223333', accountName: '郑浩', principal: '60000', term: '一年', monthlyWithdraw: '5000' }, fields: [{ name: '账号', type: 'text', value: '6222000022223333' }, { name: '本金', type: 'text', value: '60000' }, { name: '期限', type: 'select', value: '一年', options: ['一年', '三年', '五年'] }] },
+    { id: 'B031', businessCode: '20011', businessName: '通知存款', category: '存取款业务', difficulty: '高级', description: '客户办理一天通知存款。', reference: { accountNumber: '6222000044445555', accountName: '马超', amount: '500000', notifyType: '一天通知', rate: '0.80%' }, fields: [{ name: '账号', type: 'text', value: '6222000044445555' }, { name: '金额', type: 'text', value: '500000' }, { name: '通知类型', type: 'select', value: '一天通知', options: ['一天通知', '七天通知'] }] },
+    { id: 'B032', businessCode: '20012', businessName: '协定存款', category: '存取款业务', difficulty: '高级', description: '企业办理协定存款业务。', reference: { accountNumber: '0200001234567890456', companyName: '上海贸易有限公司', basicAmount: '100000', agreementRate: '1.15%' }, fields: [{ name: '账号', type: 'text', value: '0200001234567890456' }, { name: '企业名称', type: 'text', value: '上海贸易有限公司' }, { name: '基本额度', type: 'text', value: '100000' }] },
+    { id: 'B033', businessCode: '20013', businessName: '教育储蓄', category: '存取款业务', difficulty: '中级', description: '客户为子女办理教育储蓄。', reference: { accountNumber: '6222000066667777', accountName: '林峰', studentName: '林小明', school: '北京第一中学', monthlyAmount: '500' }, fields: [{ name: '账号', type: 'text', value: '6222000066667777' }, { name: '学生姓名', type: 'text', value: '林小明' }, { name: '月存金额', type: 'text', value: '500' }] },
+    { id: 'B034', businessCode: '20014', businessName: '定活两便', category: '存取款业务', difficulty: '初级', description: '客户办理定活两便存款。', reference: { accountNumber: '6222000088889999', accountName: '黄磊', amount: '20000', rate: '按一年期定期六折' }, fields: [{ name: '账号', type: 'text', value: '6222000088889999' }, { name: '金额', type: 'text', value: '20000' }] },
+    { id: 'B035', businessCode: '20015', businessName: '现金汇款', category: '存取款业务', difficulty: '中级', description: '客户以现金方式向异地汇款。', reference: { payeeName: '张三', payeeAccount: '6222000012340000', payeeBank: '中国工商银行上海分行', amount: '8000', fee: '8.00' }, fields: [{ name: '收款人', type: 'text', value: '张三' }, { name: '收款账号', type: 'text', value: '6222000012340000' }, { name: '金额', type: 'text', value: '8000' }] },
+    { id: 'B036', businessCode: '20016', businessName: '零钱兑换', category: '存取款业务', difficulty: '初级', description: '客户兑换零钱。', reference: { accountNumber: '6222000010102020', amount: '1000', denomination: '10元' }, fields: [{ name: '账号', type: 'text', value: '6222000010102020' }, { name: '金额', type: 'text', value: '1000' }, { name: '面额', type: 'select', value: '10元', options: ['1元', '5元', '10元', '20元', '50元', '100元'] }] },
+    { id: 'B037', businessCode: '20017', businessName: '残币兑换', category: '存取款业务', difficulty: '初级', description: '客户兑换残缺人民币。', reference: { amount: '500', condition: '残缺面积不超过1/5', exchangeAmount: '500' }, fields: [{ name: '金额', type: 'text', value: '500' }, { name: '残缺程度', type: 'select', value: '残缺面积不超过1/5', options: ['残缺面积不超过1/5', '残缺面积不超过1/2', '残缺面积超过1/2'] }] },
+    { id: 'B038', businessCode: '20018', businessName: '定期到期支取', category: '存取款业务', difficulty: '初级', description: '客户支取到期定期存款。', reference: { depositAccount: 'DT20250801001', accountName: '周杰', principal: '100000', interest: '1750', maturityDate: '20260801' }, fields: [{ name: '定期账号', type: 'text', value: 'DT20250801001' }, { name: '本金', type: 'text', value: '100000' }] },
+    { id: 'B039', businessCode: '20019', businessName: '利息税扣缴', category: '存取款业务', difficulty: '中级', description: '查询利息税扣缴情况。', reference: { accountNumber: '6222000020203030', taxYear: '2025', interestIncome: '3500', taxAmount: '700' }, fields: [{ name: '账号', type: 'text', value: '6222000020203030' }, { name: '税年', type: 'text', value: '2025' }] },
+    { id: 'B040', businessCode: '20020', businessName: '存款证明', category: '存取款业务', difficulty: '中级', description: '客户申请开具存款证明。', reference: { accountNumber: '6222000040405050', accountName: '孙丽', balance: '200000', purpose: '签证申请', validUntil: '20270201' }, fields: [{ name: '账号', type: 'text', value: '6222000040405050' }, { name: '用途', type: 'text', value: '签证申请' }] },
 
-    play: function(type) {
-      if (this.muted || !this.ctx) return;
-      try {
-        var ctx = this.ctx;
-        var oscillator = ctx.createOscillator();
-        var gainNode = ctx.createGain();
-        oscillator.connect(gainNode);
-        gainNode.connect(ctx.destination);
+    // 转账汇款业务 (30001-30020)
+    { id: 'B041', businessCode: '30001', businessName: '行内转账', category: '转账汇款业务', difficulty: '初级', description: '客户办理本行账户间转账。', reference: { fromAccount: '6222000012345678', toAccount: '6222000098765432', amount: '10000', remark: '货款' }, fields: [{ name: '转出账号', type: 'text', value: '6222000012345678' }, { name: '转入账号', type: 'text', value: '6222000098765432' }, { name: '金额', type: 'text', value: '10000' }, { name: '摘要', type: 'text', value: '货款' }] },
+    { id: 'B042', businessCode: '30002', businessName: '跨行转账', category: '转账汇款业务', difficulty: '中级', description: '客户办理跨行转账业务。', reference: { fromAccount: '6222000055556666', toAccount: '6217001234567890', toBank: '中国建设银行北京分行', amount: '25000', fee: '2.50' }, fields: [{ name: '转出账号', type: 'text', value: '6222000055556666' }, { name: '转入账号', type: 'text', value: '6217001234567890' }, { name: '收款银行', type: 'text', value: '中国建设银行北京分行' }, { name: '金额', type: 'text', value: '25000' }] },
+    { id: 'B043', businessCode: '30003', businessName: '对公转账', category: '转账汇款业务', difficulty: '高级', description: '企业办理对公账户转账。', reference: { fromAccount: '0200001234567890123', companyName: '北京科技有限公司', toAccount: '0200009876543210987', toCompany: '上海贸易有限公司', amount: '150000', purpose: '采购款' }, fields: [{ name: '转出账号', type: 'text', value: '0200001234567890123' }, { name: '转入账号', type: 'text', value: '0200009876543210987' }, { name: '金额', type: 'text', value: '150000' }, { name: '用途', type: 'text', value: '采购款' }] },
+    { id: 'B044', businessCode: '30004', businessName: '批量转账', category: '转账汇款业务', difficulty: '高级', description: '企业办理工资批量转账。', reference: { fromAccount: '0200001234567890123', totalCount: '50', totalAmount: '250000', batchId: 'BAT20260801001' }, fields: [{ name: '转出账号', type: 'text', value: '0200001234567890123' }, { name: '总笔数', type: 'text', value: '50' }, { name: '总金额', type: 'text', value: '250000' }, { name: '批次号', type: 'text', value: 'BAT20260801001' }] },
+    { id: 'B045', businessCode: '30005', businessName: '手机号转账', category: '转账汇款业务', difficulty: '初级', description: '通过手机号向他人转账。', reference: { fromAccount: '6222000011112222', toPhone: '13900139000', toName: '张三', amount: '3000' }, fields: [{ name: '转出账号', type: 'text', value: '6222000011112222' }, { name: '收款手机', type: 'text', value: '13900139000' }, { name: '金额', type: 'text', value: '3000' }] },
+    { id: 'B046', businessCode: '30006', businessName: '预约转账', category: '转账汇款业务', difficulty: '中级', description: '设置定时预约转账。', reference: { fromAccount: '6222000033334444', toAccount: '6222000055556666', amount: '5000', executeDate: '20260901' }, fields: [{ name: '转出账号', type: 'text', value: '6222000033334444' }, { name: '转入账号', type: 'text', value: '6222000055556666' }, { name: '金额', type: 'text', value: '5000' }, { name: '执行日期', type: 'text', value: '20260901' }] },
+    { id: 'B047', businessCode: '30007', businessName: '信用卡还款', category: '转账汇款业务', difficulty: '初级', description: '用储蓄卡为信用卡还款。', reference: { debitCard: '6222000077778888', creditCard: '6225880112345678', amount: '12580', type: '全额还款' }, fields: [{ name: '储蓄卡号', type: 'text', value: '6222000077778888' }, { name: '信用卡号', type: 'text', value: '6225880112345678' }, { name: '还款金额', type: 'text', value: '12580' }, { name: '还款类型', type: 'select', value: '全额还款', options: ['全额还款', '最低还款', '自定义金额'] }] },
+    { id: 'B048', businessCode: '30008', businessName: '贷款发放', category: '转账汇款业务', difficulty: '高级', description: '发放个人消费贷款。', reference: { loanAccount: 'DK2026080001', borrower: '王强', idNumber: '110101199003071234', amount: '200000', term: '36个月', rate: '4.75%' }, fields: [{ name: '贷款账号', type: 'text', value: 'DK2026080001' }, { name: '借款人', type: 'text', value: '王强' }, { name: '身份证号', type: 'text', value: '110101199003071234' }, { name: '贷款金额', type: 'text', value: '200000' }, { name: '期限', type: 'select', value: '36个月', options: ['12个月', '24个月', '36个月', '60个月'] }] },
+    { id: 'B049', businessCode: '30009', businessName: '贷款还款', category: '转账汇款业务', difficulty: '中级', description: '办理个人贷款提前还款。', reference: { loanAccount: 'DK2024010001', borrower: '李娜', remainingPrincipal: '350000', repayAmount: '100000', penalty: '500' }, fields: [{ name: '贷款账号', type: 'text', value: 'DK2024010001' }, { name: '还款金额', type: 'text', value: '100000' }] },
+    { id: 'B050', businessCode: '30010', businessName: '外汇汇款', category: '转账汇款业务', difficulty: '高级', description: '办理跨境外汇汇款。', reference: { fromAccount: '6222000099990000', beneficiaryName: 'John Smith', beneficiaryBank: 'Bank of America', swiftCode: 'BOFAUS3N', usdAmount: '10000', purpose: '留学费用' }, fields: [{ name: '汇款账号', type: 'text', value: '6222000099990000' }, { name: '收款人', type: 'text', value: 'John Smith' }, { name: 'SWIFT代码', type: 'text', value: 'BOFAUS3N' }, { name: '美元金额', type: 'text', value: '10000' }, { name: '汇款用途', type: 'select', value: '留学费用', options: ['留学费用', '旅游消费', '赡家汇款', '贸易货款'] }] },
+    { id: 'B051', businessCode: '30011', businessName: '定活互转', category: '转账汇款业务', difficulty: '中级', description: '定期与活期账户互转。', reference: { fromAccount: 'DT2025010001', toAccount: '6222000022223333', amount: '50000', direction: '定期转活期' }, fields: [{ name: '转出账号', type: 'text', value: 'DT2025010001' }, { name: '转入账号', type: 'text', value: '6222000022223333' }, { name: '金额', type: 'text', value: '50000' }, { name: '方向', type: 'select', value: '定期转活期', options: ['定期转活期', '活期转定期'] }] },
+    { id: 'B052', businessCode: '30012', businessName: '基金申购', category: '转账汇款业务', difficulty: '高级', description: '客户申购基金产品。', reference: { accountNumber: '6222000044445555', fundCode: '000001', fundName: '华夏成长混合', amount: '10000', share: '5000.00' }, fields: [{ name: '账号', type: 'text', value: '6222000044445555' }, { name: '基金代码', type: 'text', value: '000001' }, { name: '申购金额', type: 'text', value: '10000' }] },
+    { id: 'B053', businessCode: '30013', businessName: '基金赎回', category: '转账汇款业务', difficulty: '高级', description: '客户赎回基金产品。', reference: { accountNumber: '6222000044445555', fundCode: '000001', share: '5000.00', amount: '10500.00' }, fields: [{ name: '账号', type: 'text', value: '6222000044445555' }, { name: '基金代码', type: 'text', value: '000001' }, { name: '赎回份额', type: 'text', value: '5000' }] },
+    { id: 'B054', businessCode: '30014', businessName: '理财产品购买', category: '转账汇款业务', difficulty: '高级', description: '客户购买银行理财产品。', reference: { accountNumber: '6222000066667777', productCode: 'FP202608001', productName: '稳利宝90天', amount: '50000', expectedReturn: '3.85%' }, fields: [{ name: '账号', type: 'text', value: '6222000066667777' }, { name: '产品代码', type: 'text', value: 'FP202608001' }, { name: '购买金额', type: 'text', value: '50000' }] },
+    { id: 'B055', businessCode: '30015', businessName: '代扣代缴', category: '转账汇款业务', difficulty: '中级', description: '办理水电费代扣签约。', reference: { accountNumber: '6222000088889999', serviceType: '电费', customerNo: 'BJ20260001', companyName: '北京电力公司' }, fields: [{ name: '扣款账号', type: 'text', value: '6222000088889999' }, { name: '服务类型', type: 'select', value: '电费', options: ['电费', '水费', '燃气费', '话费'] }, { name: '客户编号', type: 'text', value: 'BJ20260001' }] },
+    { id: 'B056', businessCode: '30016', businessName: '工资代发', category: '转账汇款业务', difficulty: '高级', description: '企业办理工资代发业务。', reference: { companyAccount: '0200001234567890123', companyName: '北京科技有限公司', totalCount: '35', totalAmount: '175000', period: '202607' }, fields: [{ name: '企业账号', type: 'text', value: '0200001234567890123' }, { name: '企业名称', type: 'text', value: '北京科技有限公司' }, { name: '发放人数', type: 'text', value: '35' }, { name: '发放总额', type: 'text', value: '175000' }] },
+    { id: 'B057', businessCode: '30017', businessName: '社保缴费', category: '转账汇款业务', difficulty: '中级', description: '个人缴纳社会保险费。', reference: { accountNumber: '6222000010102020', socialSecurityNo: 'SB110101199003071234', amount: '1500', period: '202608' }, fields: [{ name: '扣款账号', type: 'text', value: '6222000010102020' }, { name: '社保号', type: 'text', value: 'SB110101199003071234' }, { name: '缴费金额', type: 'text', value: '1500' }, { name: '缴费月份', type: 'text', value: '202608' }] },
+    { id: 'B058', businessCode: '30018', businessName: '税款缴纳', category: '转账汇款业务', difficulty: '高级', description: '企业缴纳增值税。', reference: { companyAccount: '0200001234567890123', taxType: '增值税', taxPeriod: '202607', amount: '35000', taxNo: '91110105MA0XXXXX' }, fields: [{ name: '缴税账号', type: 'text', value: '0200001234567890123' }, { name: '税种', type: 'select', value: '增值税', options: ['增值税', '企业所得税', '个人所得税'] }, { name: '税期', type: 'text', value: '202607' }, { name: '金额', type: 'text', value: '35000' }] },
+    { id: 'B059', businessCode: '30019', businessName: '定期自动转存', category: '转账汇款业务', difficulty: '中级', description: '设置定期存款到期自动转存。', reference: { depositAccount: 'DT2026010001', accountName: '赵敏', principal: '100000', term: '一年', autoRenew: '是' }, fields: [{ name: '定期账号', type: 'text', value: 'DT2026010001' }, { name: '是否自动转存', type: 'select', value: '是', options: ['是', '否'] }] },
+    { id: 'B060', businessCode: '30020', businessName: '跨行代收', category: '转账汇款业务', difficulty: '中级', description: '办理跨行代收业务。', reference: { fromAccount: '6222000020203030', toAccount: '6217001234567890', toBank: '中国农业银行', amount: '8000', purpose: '房租' }, fields: [{ name: '扣款账号', type: 'text', value: '6222000020203030' }, { name: '收款账号', type: 'text', value: '6217001234567890' }, { name: '收款银行', type: 'text', value: '中国农业银行' }, { name: '金额', type: 'text', value: '8000' }] },
 
-        var now = ctx.currentTime;
-
-        switch(type) {
-          case 'keypress':
-            oscillator.type = 'sine';
-            oscillator.frequency.setValueAtTime(800, now);
-            gainNode.gain.setValueAtTime(0.08, now);
-            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-            oscillator.start(now);
-            oscillator.stop(now + 0.08);
-            break;
-
-          case 'correct':
-            oscillator.type = 'sine';
-            oscillator.frequency.setValueAtTime(523, now);
-            oscillator.frequency.setValueAtTime(659, now + 0.1);
-            oscillator.frequency.setValueAtTime(784, now + 0.2);
-            gainNode.gain.setValueAtTime(0.12, now);
-            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-            oscillator.start(now);
-            oscillator.stop(now + 0.35);
-            break;
-
-          case 'wrong':
-            oscillator.type = 'square';
-            oscillator.frequency.setValueAtTime(200, now);
-            oscillator.frequency.setValueAtTime(150, now + 0.1);
-            gainNode.gain.setValueAtTime(0.08, now);
-            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-            oscillator.start(now);
-            oscillator.stop(now + 0.25);
-            break;
-
-          case 'timeout':
-            oscillator.type = 'sawtooth';
-            oscillator.frequency.setValueAtTime(400, now);
-            oscillator.frequency.linearRampToValueAtTime(200, now + 0.3);
-            gainNode.gain.setValueAtTime(0.06, now);
-            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-            oscillator.start(now);
-            oscillator.stop(now + 0.35);
-            break;
-
-          case 'complete':
-            oscillator.type = 'sine';
-            oscillator.frequency.setValueAtTime(523, now);
-            oscillator.frequency.setValueAtTime(659, now + 0.15);
-            oscillator.frequency.setValueAtTime(784, now + 0.3);
-            oscillator.frequency.setValueAtTime(1047, now + 0.45);
-            gainNode.gain.setValueAtTime(0.15, now);
-            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
-            oscillator.start(now);
-            oscillator.stop(now + 0.7);
-            break;
-
-          case 'levelup':
-            oscillator.type = 'sine';
-            oscillator.frequency.setValueAtTime(784, now);
-            oscillator.frequency.setValueAtTime(988, now + 0.1);
-            oscillator.frequency.setValueAtTime(1175, now + 0.2);
-            oscillator.frequency.setValueAtTime(1568, now + 0.3);
-            gainNode.gain.setValueAtTime(0.15, now);
-            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-            oscillator.start(now);
-            oscillator.stop(now + 0.5);
-            break;
-        }
-      } catch(e) {}
-    },
-
-    toggle: function() {
-      this.muted = !this.muted;
-      localStorage.setItem('bank_keypad_muted', this.muted);
-      this.updateToggle();
-    },
-
-    updateToggle: function() {
-      var el = document.getElementById('soundToggle');
-      if (el) {
-        var icon = el.querySelector('.sound-icon');
-        if (icon) {
-          icon.textContent = this.muted ? '🔇' : '🔊';
-        }
-        el.classList.toggle('muted', this.muted);
-      }
-    },
-
-    resume: function() {
-      if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume();
-      }
-    }
-  };
-
-  var Reward = {
-    popupTimeout: null,
-
-    showPopup: function(text, type) {
-      var overlay = document.getElementById('rewardOverlay');
-      if (!overlay) return;
-
-      var popup = document.createElement('div');
-      popup.className = 'reward-popup ' + type;
-      popup.textContent = text;
-      overlay.appendChild(popup);
-
-      requestAnimationFrame(function() {
-        popup.classList.add('show');
-      });
-
-      setTimeout(function() {
-        if (popup.parentNode) popup.parentNode.removeChild(popup);
-      }, 900);
-    },
-
-    spawnParticles: function(count, color) {
-      var container = document.getElementById('particlesContainer');
-      if (!container) return;
-
-      for (var i = 0; i < count; i++) {
-        var p = document.createElement('div');
-        p.className = 'particle';
-        p.style.left = (40 + Math.random() * 20) + '%';
-        p.style.top = (40 + Math.random() * 20) + '%';
-        p.style.background = color;
-        p.style.setProperty('--tx', (Math.random() - 0.5) * 200 + 'px');
-        p.style.setProperty('--ty', (Math.random() - 0.5) * 200 + 'px');
-        p.style.animationDelay = (Math.random() * 0.15) + 's';
-        container.appendChild(p);
-
-        (function(el) {
-          setTimeout(function() {
-            if (el.parentNode) el.parentNode.removeChild(el);
-          }, 1000);
-        })(p);
-      }
-    },
-
-    flashGameCard: function() {
-      var card = document.querySelector('.game-card');
-      if (!card) return;
-      var flash = document.createElement('div');
-      flash.className = 'perfect-flash';
-      card.appendChild(flash);
-      setTimeout(function() {
-        if (flash.parentNode) flash.parentNode.removeChild(flash);
-      }, 500);
-    },
-
-    updateComboUI: function(combo) {
-      var chip = document.getElementById('comboChip');
-      var val = document.getElementById('statCombo');
-      if (!chip || !val) return;
-
-      if (combo >= 2) {
-        chip.style.display = 'flex';
-        val.textContent = combo + 'x';
-        var card = document.querySelector('.game-card');
-        if (card) card.classList.add('combo-active');
-      } else {
-        chip.style.display = 'none';
-        var card = document.querySelector('.game-card');
-        if (card) card.classList.remove('combo-active');
-      }
-    },
-
-    updateScoreUI: function(score) {
-      var el = document.getElementById('statScore');
-      if (el) el.textContent = score;
-    },
-
-    onCorrect: function(combo, score, timeMs) {
-      var baseScore = 10;
-      var comboBonus = Math.min(combo, 10) * 5;
-      var speedBonus = 0;
-      var speedLabel = '';
-
-      if (timeMs < 1500) {
-        speedBonus = 20;
-        speedLabel = '⚡极快';
-        this.showPopup('⚡ 极速 +' + (baseScore + comboBonus + speedBonus), 'fast');
-        this.spawnParticles(12, '#74b9ff');
-      } else if (timeMs < 3000) {
-        speedBonus = 10;
-        speedLabel = '🔥很快';
-        this.showPopup('🔥 快速 +' + (baseScore + comboBonus + speedBonus), 'fast');
-        this.spawnParticles(8, '#74b9ff');
-      }
-
-      if (combo >= 5) {
-        this.showPopup('🔥 ' + combo + '连击！', 'combo');
-        this.spawnParticles(15, '#fdcb6e');
-        Sound.play('levelup');
-      } else if (combo >= 3) {
-        this.showPopup('✨ ' + combo + '连击', 'combo');
-        this.spawnParticles(6, '#fdcb6e');
-      }
-
-      if (!speedLabel && combo < 3) {
-        if (comboBonus > 0) {
-          this.showPopup('+' + (baseScore + comboBonus), 'score');
-        }
-      }
-
-      this.updateComboUI(combo);
-      this.updateScoreUI(score);
-      this.flashGameCard();
-
-      return { base: baseScore, combo: comboBonus, speed: speedBonus, speedLabel: speedLabel };
-    },
-
-    onWrong: function() {
-      this.updateComboUI(0);
-      var card = document.querySelector('.game-card');
-      if (card) card.classList.remove('combo-active');
-    },
-
-    onPerfect: function() {
-      this.showPopup('🏆 完美通关！', 'perfect');
-      this.spawnParticles(25, '#55efc4');
-      this.flashGameCard();
-      Sound.play('levelup');
-    },
-
-    reset: function() {
-      this.updateComboUI(0);
-      this.updateScoreUI(0);
-      var card = document.querySelector('.game-card');
-      if (card) card.classList.remove('combo-active');
-    }
-  };
-
-  var COURSES = [
-    { id: 1, phase: '基础入门', title: '第一关：4位数字', desc: '纯数字 4位', type: 'number', numLength: 4, count: 10, mode: 'practice', goal: '练习，熟悉数字键盘', passAccuracy: 0, passSpeed: 0 },
-    { id: 2, phase: '基础入门', title: '第二关：6位数字', desc: '纯数字 6位', type: 'number', numLength: 6, count: 15, mode: 'practice', goal: '练习，提升输入流畅度', passAccuracy: 0, passSpeed: 0 },
-    { id: 3, phase: '基础入门', title: '第三关：数字考核', desc: '纯数字 4-12位 | 考核20题', type: 'number', numLength: 0, count: 20, mode: 'exam', goal: '目标：准确率≥90%，速度≥80CPM', passAccuracy: 90, passSpeed: 80 },
-    { id: 4, phase: '格式进阶', title: '第四关：小金额', desc: '小金额 0.xx格式', type: 'small', numLength: 0, count: 15, mode: 'practice', goal: '练习小数点输入', passAccuracy: 0, passSpeed: 0 },
-    { id: 5, phase: '格式进阶', title: '第五关：金额格式', desc: '金额 x,xxx.xx格式', type: 'amount', numLength: 0, count: 15, mode: 'practice', goal: '练习逗号分隔金额', passAccuracy: 0, passSpeed: 0 },
-    { id: 6, phase: '格式进阶', title: '第六关：金额考核', desc: '混合金额 | 考核20题', type: 'amount', numLength: 0, count: 20, mode: 'exam', goal: '目标：准确率≥85%，速度≥70CPM', passAccuracy: 85, passSpeed: 70 },
-    { id: 7, phase: '银行专项', title: '第七关：银行卡号', desc: '银行卡号 16/19位', type: 'card', numLength: 0, count: 10, mode: 'practice', goal: '练习空格分隔的长数字', passAccuracy: 0, passSpeed: 0 },
-    { id: 8, phase: '银行专项', title: '第八关：银行卡考核', desc: '银行卡号 | 考核15题', type: 'card', numLength: 0, count: 15, mode: 'exam', goal: '目标：准确率≥80%，速度≥60CPM', passAccuracy: 80, passSpeed: 60 },
-    { id: 9, phase: '综合考核', title: '第九关：混合练习', desc: '混合题型 | 练习20题', type: 'mixed', numLength: 0, count: 20, mode: 'practice', goal: '综合练习所有题型', passAccuracy: 0, passSpeed: 0 },
-    { id: 10, phase: '综合考核', title: '第十关：终极考核', desc: '混合题型 | 考核50题', type: 'mixed', numLength: 0, count: 50, mode: 'exam', goal: '目标：准确率≥90%，速度≥100CPM', passAccuracy: 90, passSpeed: 100 }
+    // 客户维护、卡业务、特殊业务 (40001-40020)
+    { id: 'B061', businessCode: '40001', businessName: '手机号修改', category: '客户维护业务', difficulty: '初级', description: '客户修改预留手机号码。', reference: { accountNumber: '6222000012345678', customerName: '张伟', oldPhone: '13800138000', newPhone: '13900139000' }, fields: [{ name: '账号', type: 'text', value: '6222000012345678' }, { name: '客户姓名', type: 'text', value: '张伟' }, { name: '新手机号', type: 'text', value: '13900139000' }] },
+    { id: 'B062', businessCode: '40002', businessName: '地址修改', category: '客户维护业务', difficulty: '初级', description: '客户修改联系地址。', reference: { accountNumber: '6222000098765432', customerName: '李娜', oldAddress: '北京市朝阳区建国路88号', newAddress: '北京市海淀区中关村大街1号' }, fields: [{ name: '账号', type: 'text', value: '6222000098765432' }, { name: '客户姓名', type: 'text', value: '李娜' }, { name: '新地址', type: 'text', value: '北京市海淀区中关村大街1号' }] },
+    { id: 'B063', businessCode: '40003', businessName: '证件更新', category: '客户维护业务', difficulty: '中级', description: '客户更新身份证件信息。', reference: { accountNumber: '6222000055556666', customerName: '王强', oldIdNumber: '110101199003071234', newIdNumber: '110101199003075678', expiryDate: '20360801' }, fields: [{ name: '账号', type: 'text', value: '6222000055556666' }, { name: '客户姓名', type: 'text', value: '王强' }, { name: '新身份证号', type: 'text', value: '110101199003075678' }, { name: '有效期', type: 'text', value: '20360801' }] },
+    { id: 'B064', businessCode: '40004', businessName: '客户等级维护', category: '客户维护业务', difficulty: '中级', description: '调整客户星级等级。', reference: { customerName: '赵敏', currentLevel: '四星级', newLevel: '五星级', reason: '资产达标' }, fields: [{ name: '客户姓名', type: 'text', value: '赵敏' }, { name: '新等级', type: 'select', value: '五星级', options: ['一星级', '二星级', '三星级', '四星级', '五星级', '六星级', '七星级'] }] },
+    { id: 'B065', businessCode: '40005', businessName: '开卡', category: '卡业务', difficulty: '初级', description: '客户申请开立储蓄卡。', reference: { customerName: '刘洋', idNumber: '110101199205123456', cardType: '借记卡', accountType: '一类户' }, fields: [{ name: '客户姓名', type: 'text', value: '刘洋' }, { name: '身份证号', type: 'text', value: '110101199205123456' }, { name: '卡类型', type: 'select', value: '借记卡', options: ['借记卡', '信用卡'] }, { name: '账户类型', type: 'select', value: '一类户', options: ['一类户', '二类户', '三类户'] }] },
+    { id: 'B066', businessCode: '40006', businessName: '挂失', category: '卡业务', difficulty: '初级', description: '客户办理银行卡挂失。', reference: { cardNumber: '6222000077778888', customerName: '陈晨', lostDate: '20260801', lostType: '口头挂失' }, fields: [{ name: '卡号', type: 'text', value: '6222000077778888' }, { name: '客户姓名', type: 'text', value: '陈晨' }, { name: '挂失类型', type: 'select', value: '口头挂失', options: ['口头挂失', '正式挂失'] }] },
+    { id: 'B067', businessCode: '40007', businessName: '解挂', category: '卡业务', difficulty: '初级', description: '客户办理解除挂失。', reference: { cardNumber: '6222000077778888', customerName: '陈晨', reportDate: '20260801', status: '已挂失' }, fields: [{ name: '卡号', type: 'text', value: '6222000077778888' }, { name: '客户姓名', type: 'text', value: '陈晨' }] },
+    { id: 'B068', businessCode: '40008', businessName: '补卡', category: '卡业务', difficulty: '初级', description: '客户申请补办新卡。', reference: { oldCardNumber: '6222000077778888', customerName: '陈晨', idNumber: '110101198805156789', reason: '卡片损坏' }, fields: [{ name: '原卡号', type: 'text', value: '6222000077778888' }, { name: '客户姓名', type: 'text', value: '陈晨' }, { name: '身份证号', type: 'text', value: '110101198805156789' }, { name: '补卡原因', type: 'select', value: '卡片损坏', options: ['卡片损坏', '卡片丢失', '磁条失效'] }] },
+    { id: 'B069', businessCode: '40009', businessName: '销卡', category: '卡业务', difficulty: '中级', description: '客户申请注销银行卡。', reference: { cardNumber: '6222000099990000', customerName: '周杰', balance: '0.00', reason: '不再使用' }, fields: [{ name: '卡号', type: 'text', value: '6222000099990000' }, { name: '客户姓名', type: 'text', value: '周杰' }] },
+    { id: 'B070', businessCode: '40010', businessName: '密码重置', category: '特殊业务', difficulty: '中级', description: '客户申请重置账户密码。', reference: { accountNumber: '6222000011112222', customerName: '马超', idNumber: '110101199308123456', resetType: '交易密码' }, fields: [{ name: '账号', type: 'text', value: '6222000011112222' }, { name: '客户姓名', type: 'text', value: '马超' }, { name: '身份证号', type: 'text', value: '110101199308123456' }, { name: '密码类型', type: 'select', value: '交易密码', options: ['交易密码', '查询密码', '登录密码'] }] },
+    { id: 'B071', businessCode: '40011', businessName: '账户冻结', category: '特殊业务', difficulty: '高级', description: '根据司法文书冻结账户。', reference: { accountNumber: '6222000033334444', customerName: '林峰', freezeAmount: '100000', reason: '司法冻结', courtOrder: 'JD20260801001' }, fields: [{ name: '账号', type: 'text', value: '6222000033334444' }, { name: '客户姓名', type: 'text', value: '林峰' }, { name: '冻结金额', type: 'text', value: '100000' }, { name: '冻结原因', type: 'select', value: '司法冻结', options: ['司法冻结', '行政冻结', '银行冻结'] }, { name: '冻结文号', type: 'text', value: 'JD20260801001' }] },
+    { id: 'B072', businessCode: '40012', businessName: '账户解冻', category: '特殊业务', difficulty: '高级', description: '根据司法文书解除账户冻结。', reference: { accountNumber: '6222000033334444', customerName: '林峰', unfreezeDate: '20260801', courtOrder: 'JD20260801002' }, fields: [{ name: '账号', type: 'text', value: '6222000033334444' }, { name: '客户姓名', type: 'text', value: '林峰' }, { name: '解冻文号', type: 'text', value: 'JD20260801002' }] },
+    { id: 'B073', businessCode: '40013', businessName: '凭证补打', category: '特殊业务', difficulty: '初级', description: '客户申请补打交易凭证。', reference: { accountNumber: '6222000055556666', transactionId: 'TXN20260801005', transactionDate: '20260801', amount: '3000' }, fields: [{ name: '账号', type: 'text', value: '6222000055556666' }, { name: '交易流水号', type: 'text', value: 'TXN20260801005' }] },
+    { id: 'B074', businessCode: '40014', businessName: '限额调整', category: '客户维护业务', difficulty: '中级', description: '客户申请调整转账限额。', reference: { accountNumber: '6222000077778888', customerName: '黄磊', currentDailyLimit: '50000', newDailyLimit: '100000', newSingleLimit: '50000' }, fields: [{ name: '账号', type: 'text', value: '6222000077778888' }, { name: '客户姓名', type: 'text', value: '黄磊' }, { name: '新日限额', type: 'text', value: '100000' }, { name: '新单笔限额', type: 'text', value: '50000' }] },
+    { id: 'B075', businessCode: '40015', businessName: '电子银行签约', category: '客户维护业务', difficulty: '中级', description: '客户签约网上银行和手机银行。', reference: { accountNumber: '6222000088889999', customerName: '孙丽', services: '网上银行,手机银行', securityTool: 'U盾' }, fields: [{ name: '账号', type: 'text', value: '6222000088889999' }, { name: '客户姓名', type: 'text', value: '孙丽' }, { name: '签约服务', type: 'select', value: '网上银行', options: ['网上银行', '手机银行', '电话银行'] }, { name: '安全工具', type: 'select', value: 'U盾', options: ['U盾', '短信验证', '密码器'] }] },
+    { id: 'B076', businessCode: '40016', businessName: '电子银行解约', category: '客户维护业务', difficulty: '中级', description: '客户解除电子银行签约。', reference: { accountNumber: '6222000088889999', customerName: '孙丽', services: '网上银行', reason: '不再使用' }, fields: [{ name: '账号', type: 'text', value: '6222000088889999' }, { name: '客户姓名', type: 'text', value: '孙丽' }, { name: '解约服务', type: 'select', value: '网上银行', options: ['网上银行', '手机银行', '电话银行'] }] },
+    { id: 'B077', businessCode: '40017', businessName: '账户升降级', category: '客户维护业务', difficulty: '中级', description: '客户申请账户类型变更。', reference: { accountNumber: '6222000010102020', customerName: '郑浩', currentType: '二类户', newType: '一类户', reason: '需要更多功能' }, fields: [{ name: '账号', type: 'text', value: '6222000010102020' }, { name: '客户姓名', type: 'text', value: '郑浩' }, { name: '变更类型', type: 'select', value: '二类户升一类户', options: ['一类户降二类户', '二类户升一类户', '三类户升二类户'] }] },
+    { id: 'B078', businessCode: '40018', businessName: '继承过户', category: '特殊业务', difficulty: '高级', description: '办理已故客户存款继承。', reference: { deceasedAccount: '6222000020203030', deceasedName: '吴磊', heirName: '吴明', heirIdNumber: '110101199605123456', amount: '150000', deathCertificate: 'DC20260801001' }, fields: [{ name: '被继承人账号', type: 'text', value: '6222000020203030' }, { name: '继承人姓名', type: 'text', value: '吴明' }, { name: '继承人身份证', type: 'text', value: '110101199605123456' }, { name: '金额', type: 'text', value: '150000' }] },
+    { id: 'B079', businessCode: '40019', businessName: '反洗钱可疑交易报告', category: '特殊业务', difficulty: '高级', description: '发现可疑交易需报告。', reference: { accountNumber: '6222000040405050', customerName: '马超', transactionAmount: '499000', transactionCount: '5', suspiciousType: '频繁大额转账' }, fields: [{ name: '账号', type: 'text', value: '6222000040405050' }, { name: '客户姓名', type: 'text', value: '马超' }, { name: '交易金额', type: 'text', value: '499000' }, { name: '可疑类型', type: 'select', value: '频繁大额转账', options: ['频繁大额转账', '拆分交易', '异常时间交易', '与身份不符交易'] }] },
+    { id: 'B080', businessCode: '40020', businessName: '客户信息新建', category: '客户维护业务', difficulty: '初级', description: '为新客户建立基本信息档案。', reference: { customerName: '张三', idType: '居民身份证', idNumber: '110101200001011234', phone: '13600136000', address: '北京市东城区长安街1号' }, fields: [{ name: '客户姓名', type: 'text', value: '张三' }, { name: '证件类型', type: 'select', value: '居民身份证', options: ['居民身份证', '护照', '军官证'] }, { name: '证件号码', type: 'text', value: '110101200001011234' }, { name: '手机号', type: 'text', value: '13600136000' }, { name: '地址', type: 'text', value: '北京市东城区长安街1号' }] }
   ];
 
   var state = {
-    mode: 'practice',
-    questionType: 'number',
-    totalQuestions: 20,
-    questions: [],
-    currentIndex: 0,
-    userInput: '',
-    correctCount: 0,
-    wrongCount: 0,
-    totalChars: 0,
+    practiceMode: 'random',
+    categoryFilter: '',
+    currentQuestion: null,
+    currentFieldIndex: 0,
+    userInput: {},
+    codeWrongCount: 0,
     startTime: null,
     isRunning: false,
-    timer: null,
-    questionTimeLeft: 0,
-    questionTimer: null,
-    wrongThisQuestion: false,
-    wrongQuestions: [],
-    totalElapsed: 0,
-    lastConfig: null,
-    courseId: null,
-    coursePassAccuracy: 0,
-    coursePassSpeed: 0,
-    courseNumLength: 0,
-    waitingForNext: false,
-    combo: 0,
-    maxCombo: 0,
-    score: 0,
-    questionStartTime: 0
+    questionQueue: [],
+    queueIndex: 0
   };
 
   function init() {
-    Sound.init();
     bindEvents();
-    renderLeaderboard();
-    renderSummary();
-    renderRecent();
-    renderCourseList();
+    loadStats();
+    generateQueue();
+    showCodeInputScreen();
   }
 
   function bindEvents() {
-    var modeBtns = document.querySelectorAll('[data-mode]');
+    var modeBtns = document.querySelectorAll('[data-practice]');
     for (var i = 0; i < modeBtns.length; i++) {
       modeBtns[i].addEventListener('click', function() {
-        setMode(this.dataset.mode);
+        setPracticeMode(this.dataset.practice);
       });
     }
 
-    var typeBtns = document.querySelectorAll('[data-type]');
-    for (var j = 0; j < typeBtns.length; j++) {
-      typeBtns[j].addEventListener('click', function() {
-        setType(this.dataset.type);
-      });
-    }
-
-    var countBtns = document.querySelectorAll('[data-count]');
-    for (var k = 0; k < countBtns.length; k++) {
-      countBtns[k].addEventListener('click', function() {
-        setCount(parseInt(this.dataset.count));
-      });
-    }
-
-    document.getElementById('startBtn').addEventListener('click', startGame);
-    document.getElementById('stopBtn').addEventListener('click', function() { endGame(); });
-    document.getElementById('retryBtn').addEventListener('click', retryGame);
-    document.getElementById('backBtn').addEventListener('click', goBack);
-    document.getElementById('clearBtn').addEventListener('click', clearRecords);
-    document.getElementById('skipBtn').addEventListener('click', skipCurrent);
-    document.getElementById('resetBtn').addEventListener('click', resetInput);
-    document.getElementById('endPracticeBtn').addEventListener('click', function() { endGame(); });
-
-    document.getElementById('sortField').addEventListener('change', function() {
-      renderLeaderboard(this.value, document.getElementById('filterType').value);
+    document.getElementById('categorySelect').addEventListener('change', function() {
+      state.categoryFilter = this.value;
+      generateQueue();
     });
 
-    document.getElementById('filterType').addEventListener('change', function() {
-      renderLeaderboard(document.getElementById('sortField').value, this.value);
+    document.getElementById('codeInput').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        checkBusinessCode();
+      }
     });
 
-    var gameCard = document.querySelector('.game-card');
-    if (gameCard) {
-      gameCard.addEventListener('click', function() {
-        if (state.isRunning) {
-          document.getElementById('hiddenInput').focus();
-        }
-        Sound.resume();
-      });
-    }
+    document.getElementById('submitBtn').addEventListener('click', submitEntry);
+    document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+    document.getElementById('reviewBtn').addEventListener('click', startWrongReview);
 
-    document.getElementById('soundToggle').addEventListener('click', function() {
-      Sound.toggle();
+    document.getElementById('codeInput').addEventListener('input', function() {
+      this.value = this.value.replace(/[^0-9]/g, '').slice(0, 5);
     });
   }
 
-  function setMode(mode) {
-    state.mode = mode;
-    var btns = document.querySelectorAll('[data-mode]');
+  function setPracticeMode(mode) {
+    state.practiceMode = mode;
+    var btns = document.querySelectorAll('[data-practice]');
     for (var i = 0; i < btns.length; i++) {
-      btns[i].classList.toggle('active', btns[i].dataset.mode === mode);
+      btns[i].classList.toggle('active', btns[i].dataset.practice === mode);
     }
 
-    var typeSection = document.getElementById('typeSection');
-    var examConfig = document.getElementById('examConfig');
-    var coursePanel = document.getElementById('coursePanel');
-    var startBtn = document.getElementById('startBtn');
+    var categorySelect = document.getElementById('categorySelect');
+    categorySelect.style.display = mode === 'category' ? 'block' : 'none';
 
-    if (mode === 'course') {
-      if (typeSection) typeSection.style.display = 'none';
-      if (examConfig) examConfig.style.display = 'none';
-      if (coursePanel) coursePanel.style.display = 'block';
-      startBtn.style.display = 'none';
-      renderCourseList();
-    } else {
-      if (typeSection) typeSection.style.display = 'block';
-      if (examConfig) examConfig.style.display = 'block';
-      if (coursePanel) coursePanel.style.display = 'none';
-      startBtn.style.display = 'flex';
-      startBtn.innerHTML = '<span class="btn-icon">▶</span> ' + (mode === 'exam' ? '开始考核' : '开始练习');
-    }
+    generateQueue();
   }
 
-  function setType(type) {
-    state.questionType = type;
-    var btns = document.querySelectorAll('[data-type]');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].classList.toggle('active', btns[i].dataset.type === type);
-    }
-  }
+  function generateQueue() {
+    var queue = [];
 
-  function setCount(count) {
-    state.totalQuestions = count;
-    var btns = document.querySelectorAll('[data-count]');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].classList.toggle('active', parseInt(btns[i].dataset.count) === count);
-    }
-  }
-
-  function getEffectiveMode() {
-    if (state.mode === 'course' && state.courseId) {
-      for (var i = 0; i < COURSES.length; i++) {
-        if (COURSES[i].id === state.courseId) {
-          return COURSES[i].mode;
-        }
+    if (state.practiceMode === 'random') {
+      queue = QUESTIONS.slice().sort(function() { return Math.random() - 0.5; });
+    } else if (state.practiceMode === 'sequential') {
+      queue = QUESTIONS.slice();
+    } else if (state.practiceMode === 'category') {
+      queue = QUESTIONS.filter(function(q) { return q.category === state.categoryFilter; });
+    } else if (state.practiceMode === 'wrong') {
+      var wrongRecords = getWrongRecords();
+      var wrongCodes = {};
+      for (var i = 0; i < wrongRecords.length; i++) {
+        wrongCodes[wrongRecords[i].businessCode] = true;
+      }
+      queue = QUESTIONS.filter(function(q) { return wrongCodes[q.businessCode]; });
+      if (queue.length === 0) {
+        queue = QUESTIONS.slice().sort(function() { return Math.random() - 0.5; });
       }
     }
-    return state.mode;
+
+    state.questionQueue = queue;
+    state.queueIndex = 0;
   }
 
-  function getCourseById(id) {
-    for (var i = 0; i < COURSES.length; i++) {
-      if (COURSES[i].id === id) return COURSES[i];
+  function getNextQuestion() {
+    if (state.queueIndex >= state.questionQueue.length) {
+      generateQueue();
     }
-    return null;
+    var q = state.questionQueue[state.queueIndex];
+    state.queueIndex++;
+    return q;
   }
 
-  function startGame() {
-    document.getElementById('resultPanel').style.display = 'none';
-    document.getElementById('statsPanel').style.display = 'flex';
+  function showCodeInputScreen() {
+    state.currentQuestion = getNextQuestion();
+    state.codeWrongCount = 0;
+    state.userInput = {};
 
-    if (state.mode !== 'course') {
-      state.courseId = null;
-      state.coursePassAccuracy = 0;
-      state.coursePassSpeed = 0;
-      state.courseNumLength = 0;
-    }
+    document.getElementById('codeInputScreen').classList.remove('hidden');
+    document.getElementById('entryScreen').classList.add('hidden');
+    document.getElementById('resultScreen').classList.add('hidden');
 
-    var effectiveMode = getEffectiveMode();
-    var startBtn = document.getElementById('startBtn');
-    var stopBtn = document.getElementById('stopBtn');
+    document.getElementById('questionNumber').textContent = '第 ' + (state.queueIndex) + ' 题';
+    document.getElementById('businessName').textContent = state.currentQuestion.businessName;
+    document.getElementById('businessDesc').textContent = state.currentQuestion.description;
+    document.getElementById('infoCategory').textContent = state.currentQuestion.category;
+    document.getElementById('infoDifficulty').textContent = state.currentQuestion.difficulty;
 
-    startBtn.style.display = 'none';
+    document.getElementById('errorCard').classList.add('hidden');
+    var codeInput = document.getElementById('codeInput');
+    codeInput.value = '';
+    codeInput.classList.remove('error');
+    codeInput.focus();
+  }
 
-    if (effectiveMode === 'exam') {
-      stopBtn.innerHTML = '<span class="btn-icon">⏹</span> 结束考核';
-      stopBtn.style.display = 'flex';
-      document.getElementById('practiceActions').style.display = 'none';
+  function checkBusinessCode() {
+    var input = document.getElementById('codeInput').value;
+    var question = state.currentQuestion;
+
+    if (input.length !== 5) return;
+
+    if (input === question.businessCode) {
+      state.startTime = Date.now();
+      showEntryScreen();
     } else {
-      stopBtn.style.display = 'none';
-      document.getElementById('practiceActions').style.display = 'flex';
+      state.codeWrongCount++;
+      document.getElementById('codeInput').classList.add('error');
+      document.getElementById('errorCard').classList.remove('hidden');
+      document.getElementById('errorCode').textContent = input;
+      document.getElementById('correctCode').textContent = question.businessCode;
     }
+  }
 
-    state.questions = generateQuestions(state.questionType, state.totalQuestions);
-    state.currentIndex = 0;
-    state.userInput = '';
-    state.correctCount = 0;
-    state.wrongCount = 0;
-    state.totalChars = 0;
-    state.startTime = Date.now();
+  function showEntryScreen() {
+    state.currentFieldIndex = 0;
+    state.userInput = {};
     state.isRunning = true;
-    state.wrongThisQuestion = false;
-    state.wrongQuestions = [];
-    state.totalElapsed = 0;
-    state.waitingForNext = false;
-    state.combo = 0;
-    state.maxCombo = 0;
-    state.score = 0;
-    state.questionStartTime = Date.now();
-    Reward.reset();
-    state.lastConfig = {
-      mode: state.mode,
-      questionType: state.questionType,
-      totalQuestions: state.totalQuestions
-    };
 
-    startElapsedTimer();
-    showQuestion();
-    focusInput();
+    document.getElementById('codeInputScreen').classList.add('hidden');
+    document.getElementById('entryScreen').classList.remove('hidden');
+    document.getElementById('resultScreen').classList.add('hidden');
+
+    document.getElementById('entryTitle').textContent = state.currentQuestion.businessName;
+    document.getElementById('entrySubtitle').textContent = state.currentQuestion.description;
+
+    renderForm();
+    renderReference();
+    focusFirstField();
   }
 
-  function retryGame() {
-    if (state.lastConfig) {
-      state.mode = state.lastConfig.mode;
-      state.questionType = state.lastConfig.questionType;
-      state.totalQuestions = state.lastConfig.totalQuestions;
-    }
-    startGame();
-  }
+  function renderForm() {
+    var form = document.getElementById('entryForm');
+    var html = '';
+    var fields = state.currentQuestion.fields;
 
-  function goBack() {
-    state.isRunning = false;
-    state.waitingForNext = false;
-    clearInterval(state.timer);
-    clearInterval(state.questionTimer);
-    document.getElementById('resultPanel').style.display = 'none';
-    document.getElementById('statsPanel').style.display = 'none';
-    document.getElementById('stopBtn').style.display = 'none';
-    document.getElementById('practiceActions').style.display = 'none';
-    document.getElementById('startBtn').style.display = 'flex';
-    document.getElementById('targetDisplay').textContent = '点击开始按钮';
-    document.getElementById('inputDisplay').innerHTML = '';
-    document.getElementById('hiddenInput').onkeydown = null;
-    clearKeyHighlight();
-    removeWrongReview();
-  }
+    for (var i = 0; i < fields.length; i++) {
+      var field = fields[i];
+      html += '<div class="form-group">';
+      html += '<label class="form-label">' + field.name + '</label>';
 
-  function skipCurrent() {
-    if (!state.isRunning || state.waitingForNext) return;
-    var target = state.questions[state.currentIndex];
-    var targetClean = target.replace(/,/g, '');
-    state.totalChars += targetClean.length;
-    state.wrongCount++;
-    state.wrongQuestions.push({
-      question: target,
-      userAnswer: state.userInput || '(跳过)',
-      reason: '跳过'
-    });
-    nextQuestion();
-  }
-
-  function resetInput() {
-    if (!state.isRunning || state.waitingForNext) return;
-    state.userInput = '';
-    state.wrongThisQuestion = false;
-    var input = document.getElementById('hiddenInput');
-    input.value = '';
-    updateInputDisplay();
-    var target = state.questions[state.currentIndex];
-    highlightKey(target, 0);
-    input.focus();
-  }
-
-  function startElapsedTimer() {
-    clearInterval(state.timer);
-    state.timer = setInterval(function() {
-      if (!state.isRunning) return;
-      state.totalElapsed = (Date.now() - state.startTime) / 1000;
-      updateTimeStat();
-    }, 100);
-  }
-
-  function startQuestionTimer() {
-    clearInterval(state.questionTimer);
-    var effectiveMode = getEffectiveMode();
-    if (effectiveMode !== 'exam') return;
-
-    state.questionTimeLeft = TIME_PER_QUESTION;
-    updateQuestionTime();
-
-    state.questionTimer = setInterval(function() {
-      if (!state.isRunning) return;
-      state.questionTimeLeft -= 0.1;
-      if (state.questionTimeLeft <= 0) {
-        state.questionTimeLeft = 0;
-        skipQuestion();
-        return;
-      }
-      updateQuestionTime();
-    }, 100);
-  }
-
-  function updateQuestionTime() {
-    var el = document.getElementById('statQuestionTime');
-    if (!el) return;
-    el.textContent = state.questionTimeLeft.toFixed(1);
-    el.classList.toggle('warning', state.questionTimeLeft <= 5);
-  }
-
-  function skipQuestion() {
-    clearInterval(state.questionTimer);
-    if (state.waitingForNext) return;
-    state.waitingForNext = true;
-    var target = state.questions[state.currentIndex];
-    var targetClean = target.replace(/,/g, '');
-    state.totalChars += targetClean.length;
-    state.wrongCount++;
-    Sound.play('timeout');
-    state.wrongQuestions.push({
-      question: target,
-      userAnswer: state.userInput || '(超时)',
-      reason: '超时'
-    });
-    showSkipFeedback('超时');
-    setTimeout(function() {
-      state.waitingForNext = false;
-      nextQuestion();
-    }, 400);
-  }
-
-  function showSkipFeedback(reason) {
-    var el = document.getElementById('inputDisplay');
-    el.innerHTML = '<span class="ch err" style="font-size:20px">' + reason + '</span>';
-  }
-
-  function updateTimeStat() {
-    var el = document.getElementById('statTime');
-    var effectiveMode = getEffectiveMode();
-    if (effectiveMode === 'exam') {
-      el.textContent = state.questionTimeLeft.toFixed(1);
-    } else {
-      el.textContent = state.totalElapsed.toFixed(1);
-    }
-  }
-
-  function showQuestion() {
-    var q = state.questions[state.currentIndex];
-    document.getElementById('targetDisplay').textContent = q;
-    state.userInput = '';
-    state.wrongThisQuestion = false;
-    state.waitingForNext = false;
-    state.questionStartTime = Date.now();
-    updateInputDisplay();
-    updateProgress();
-    highlightKey(q, 0);
-    bindInput();
-
-    var effectiveMode = getEffectiveMode();
-
-    if (effectiveMode === 'exam') {
-      document.getElementById('questionTimePanel').style.display = 'flex';
-      startQuestionTimer();
-    } else {
-      document.getElementById('questionTimePanel').style.display = 'none';
-    }
-  }
-
-  function bindInput() {
-    var input = document.getElementById('hiddenInput');
-    input.value = '';
-    input.onkeydown = function(e) {
-      handleKeyDown(e);
-    };
-    input.oninput = function() {
-      input.value = state.userInput;
-    };
-  }
-
-  function animateKey(key) {
-    var el = document.querySelector('.key-3d[data-k="' + key + '"]');
-    if (el) {
-      el.classList.add('pressed');
-      setTimeout(function() { el.classList.remove('pressed'); }, 100);
-    }
-  }
-
-  function flashKey(key, type) {
-    var el = document.querySelector('.key-3d[data-k="' + key + '"]');
-    if (el) {
-      el.classList.add(type === 'correct' ? 'correct-flash' : 'wrong-flash');
-      setTimeout(function() {
-        el.classList.remove('correct-flash', 'wrong-flash');
-      }, 300);
-    }
-  }
-
-  function handleKeyDown(e) {
-    if (!state.isRunning || state.waitingForNext) return;
-
-    var effectiveMode = getEffectiveMode();
-    Sound.resume();
-
-    if (e.key === 'Backspace') {
-      e.preventDefault();
-      Sound.play('keypress');
-      if (effectiveMode === 'exam' && state.wrongThisQuestion) return;
-      state.userInput = state.userInput.slice(0, -1);
-      if (state.userInput.length === 0) state.wrongThisQuestion = false;
-      updateInputDisplay();
-      var target = state.questions[state.currentIndex];
-      highlightKey(target, state.userInput.length);
-      return;
-    }
-
-    var allowed = ['0','1','2','3','4','5','6','7','8','9','.',' '];
-    if (allowed.indexOf(e.key) !== -1) {
-      e.preventDefault();
-      animateKey(e.key);
-      Sound.play('keypress');
-      var target = state.questions[state.currentIndex];
-      var targetClean = target.replace(/,/g, '');
-      if (state.userInput.length < targetClean.length) {
-        state.userInput += e.key;
-        var pos = state.userInput.length - 1;
-        var isCorrect = state.userInput[pos] === targetClean[pos];
-
-        flashKey(e.key, isCorrect ? 'correct' : 'wrong');
-
-        if (effectiveMode === 'exam' && !isCorrect) {
-          state.wrongThisQuestion = true;
-          state.waitingForNext = true;
-          clearInterval(state.questionTimer);
-           state.totalChars += targetClean.length;
-          state.wrongCount++;
-          state.combo = 0;
-          state.wrongQuestions.push({
-            question: target,
-            userAnswer: state.userInput,
-            reason: '输入错误'
-          });
-          Sound.play('wrong');
-          Reward.onWrong();
-          showSkipFeedback('输入错误');
-          setTimeout(function() {
-            state.waitingForNext = false;
-            nextQuestion();
-          }, 400);
-          return;
+      if (field.type === 'select') {
+        html += '<select class="form-select" data-field="' + i + '">';
+        html += '<option value="">请选择</option>';
+        for (var j = 0; j < field.options.length; j++) {
+          html += '<option value="' + field.options[j] + '">' + field.options[j] + '</option>';
         }
-
-        updateInputDisplay();
-        highlightKey(target, state.userInput.length);
-        checkAnswer();
-      }
-    }
-  }
-
-  function checkAnswer() {
-    var target = state.questions[state.currentIndex];
-    var targetClean = target.replace(/,/g, '');
-    var input = state.userInput;
-
-    if (input.length === targetClean.length) {
-      clearInterval(state.questionTimer);
-      state.totalChars += targetClean.length;
-      var timeMs = Date.now() - state.questionStartTime;
-
-      if (input === targetClean) {
-        state.correctCount++;
-        state.combo++;
-        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
-
-        var baseScore = 10;
-        var comboBonus = Math.min(state.combo, 10) * 5;
-        var speedBonus = timeMs < 1500 ? 20 : (timeMs < 3000 ? 10 : 0);
-        state.score += baseScore + comboBonus + speedBonus;
-
-        Sound.play('correct');
-        Reward.onCorrect(state.combo, state.score, timeMs);
+        html += '</select>';
       } else {
-        state.wrongCount++;
-        state.combo = 0;
-        Sound.play('wrong');
-        Reward.onWrong();
-        state.wrongQuestions.push({
-          question: target,
-          userAnswer: input,
-          reason: '输入错误'
+        html += '<input type="text" class="form-input" data-field="' + i + '" autocomplete="off">';
+      }
+
+      html += '</div>';
+    }
+
+    form.innerHTML = html;
+
+    var inputs = form.querySelectorAll('.form-input, .form-select');
+    for (var k = 0; k < inputs.length; k++) {
+      inputs[k].addEventListener('keydown', function(e) {
+        handleFieldKeydown(e, this);
+      });
+      if (inputs[k].classList.contains('form-input')) {
+        inputs[k].addEventListener('input', function() {
+          applyInputFilter(this);
         });
       }
-      nextQuestion();
     }
   }
 
-  function nextQuestion() {
-    state.currentIndex++;
-    if (state.currentIndex >= state.questions.length) {
-      endGame();
-    } else {
-      showQuestion();
+  function applyInputFilter(input) {
+    var fieldIndex = parseInt(input.dataset.field);
+    var field = state.currentQuestion.fields[fieldIndex];
+    var value = input.value;
+
+    switch (field.name) {
+      case '账号':
+      case '卡号':
+      case '转出账号':
+      case '转入账号':
+      case '收款账号':
+      case '贷款账号':
+      case '定期账号':
+      case '扣款账号':
+      case '储蓄卡号':
+      case '信用卡号':
+      case '企业账号':
+      case '缴税账号':
+      case '原卡号':
+      case '被继承人账号':
+      case '金额':
+      case '贷款金额':
+      case '申购金额':
+      case '赎回份额':
+      case '购买金额':
+      case '还款金额':
+      case '还款金额':
+      case '冻结金额':
+      case '月存金额':
+      case '月存金额':
+      case '美元金额':
+      case '人民币金额':
+      case '基本额度':
+      case '新日限额':
+      case '新单笔限额':
+      case '发放人数':
+      case '发放总额':
+      case '缴费金额':
+      case '税款金额':
+      case '总笔数':
+      case '总金额':
+      case '交易金额':
+        input.value = value.replace(/[^0-9]/g, '');
+        break;
+      case '身份证号':
+      case '新身份证号':
+      case '继承人身份证':
+      case '证件号码':
+        input.value = value.replace(/[^0-9Xx]/g, '').toUpperCase();
+        break;
+      case '手机号':
+      case '新手机号':
+      case '收款手机':
+        input.value = value.replace(/[^0-9]/g, '').slice(0, 11);
+        break;
+      case '开始日期':
+      case '结束日期':
+      case '日期':
+      case '执行日期':
+      case '有效期':
+      case '缴费月份':
+      case '税期':
+      case '账单月份':
+        input.value = value.replace(/[^0-9]/g, '').slice(0, 8);
+        break;
+      case 'SWIFT代码':
+        input.value = value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+        break;
     }
   }
 
-  function updateInputDisplay() {
-    var target = state.questions[state.currentIndex];
-    var targetClean = target.replace(/,/g, '');
-    var input = state.userInput;
+  function handleFieldKeydown(e, el) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      var fieldIndex = parseInt(el.dataset.field);
+
+      if (el.tagName === 'SELECT') {
+        el.blur();
+      }
+
+      if (fieldIndex < state.currentQuestion.fields.length - 1) {
+        var nextField = document.querySelector('[data-field="' + (fieldIndex + 1) + '"]');
+        if (nextField) nextField.focus();
+      } else {
+        submitEntry();
+      }
+    }
+
+    if (e.key === 'ArrowDown' && el.tagName === 'SELECT') {
+      e.preventDefault();
+      var options = el.options;
+      var current = el.selectedIndex;
+      if (current < options.length - 1) {
+        el.selectedIndex = current + 1;
+      }
+    }
+
+    if (e.key === 'ArrowUp' && el.tagName === 'SELECT') {
+      e.preventDefault();
+      var options = el.options;
+      var current = el.selectedIndex;
+      if (current > 0) {
+        el.selectedIndex = current - 1;
+      }
+    }
+  }
+
+  function focusFirstField() {
+    setTimeout(function() {
+      var first = document.querySelector('[data-field="0"]');
+      if (first) first.focus();
+    }, 100);
+  }
+
+  function renderReference() {
+    var panel = document.getElementById('referencePanel');
+    var ref = state.currentQuestion.reference;
     var html = '';
 
-    for (var i = 0; i < target.length; i++) {
-      if (target[i] === ',') {
-        var inputIdx = 0;
-        for (var k = 0; k < i; k++) {
-          if (target[k] !== ',') inputIdx++;
-        }
-        if (inputIdx < input.length) {
-          html += '<span class="ch ok">,</span>';
-        } else {
-          html += '<span class="ch">,</span>';
+    var sections = [
+      { title: '客户资料', keys: ['customerName', 'accountName', 'borrower', 'deceasedName', 'heirName', 'companyName'] },
+      { title: '账户资料', keys: ['accountNumber', 'cardNumber', 'debitCard', 'creditCard', 'fromAccount', 'toAccount', 'depositAccount', 'loanAccount', 'oldCardNumber', 'deceasedAccount', 'companyAccount'] },
+      { title: '业务资料', keys: ['amount', 'principal', 'balance', 'remainingPrincipal', 'repayAmount', 'share', 'totalAmount', 'monthlyAmount', 'fee', 'rate', 'term', 'interest', 'penalty'] },
+      { title: '其他信息', keys: null }
+    ];
+
+    var usedKeys = {};
+
+    for (var s = 0; s < sections.length; s++) {
+      var section = sections[s];
+      var items = [];
+
+      if (section.keys === null) {
+        for (var key in ref) {
+          if (!usedKeys[key] && ref.hasOwnProperty(key)) {
+            items.push({ key: key, value: ref[key] });
+          }
         }
       } else {
-        var cleanIdx = 0;
-        for (var m = 0; m < i; m++) {
-          if (target[m] !== ',') cleanIdx++;
+        for (var k = 0; k < section.keys.length; k++) {
+          if (ref[section.keys[k]] !== undefined) {
+            items.push({ key: section.keys[k], value: ref[section.keys[k]] });
+            usedKeys[section.keys[k]] = true;
+          }
         }
-        if (cleanIdx < input.length) {
-          var cls = input[cleanIdx] === target[i] ? 'ok' : 'err';
-          html += '<span class="ch ' + cls + '">' + target[i] + '</span>';
-        } else {
-          html += '<span class="ch">' + target[i] + '</span>';
+      }
+
+      if (items.length > 0) {
+        html += '<div class="ref-card">';
+        html += '<div class="ref-header">' + section.title + '</div>';
+        for (var i = 0; i < items.length; i++) {
+          html += '<div class="ref-item">';
+          html += '<span class="ref-label">' + formatRefKey(items[i].key) + '</span>';
+          html += '<span class="ref-value">' + items[i].value + '</span>';
+          html += '</div>';
         }
+        html += '</div>';
       }
     }
 
-    if (input.length < targetClean.length) {
-      html += '<span class="cursor"></span>';
-    }
-
-    document.getElementById('inputDisplay').innerHTML = html;
-    updateStats();
+    panel.innerHTML = html;
   }
 
-  function updateStats() {
-    var elapsed = state.totalElapsed || ((Date.now() - state.startTime) / 1000);
-    var minutes = elapsed / 60;
-    var cpm = minutes > 0 ? Math.round(state.totalChars / minutes) : 0;
-    var answered = state.correctCount + state.wrongCount;
-    var accuracy = answered > 0 ? Math.round(state.correctCount / answered * 100) : 100;
-
-    document.getElementById('statSpeed').textContent = cpm;
-    document.getElementById('statAccuracy').textContent = accuracy + '%';
+  function formatRefKey(key) {
+    var map = {
+      customerName: '客户姓名', accountName: '账户姓名', borrower: '借款人',
+      companyName: '企业名称', deceasedName: '被继承人', heirName: '继承人',
+      accountNumber: '账号', cardNumber: '卡号', debitCard: '储蓄卡',
+      creditCard: '信用卡', fromAccount: '转出账号', toAccount: '转入账号',
+      depositAccount: '定期账号', loanAccount: '贷款账号', oldCardNumber: '原卡号',
+      deceasedAccount: '被继承人账号', companyAccount: '企业账号',
+      amount: '金额', principal: '本金', balance: '余额',
+      remainingPrincipal: '剩余本金', repayAmount: '还款金额', share: '份额',
+      totalAmount: '总金额', monthlyAmount: '月存金额', fee: '手续费',
+      rate: '利率', term: '期限', interest: '利息', penalty: '违约金',
+      idType: '证件类型', idNumber: '身份证号', newIdNumber: '新身份证号',
+      heirIdNumber: '继承人身份证', phone: '手机号', newPhone: '新手机号',
+      toPhone: '收款手机', address: '地址', newAddress: '新地址',
+      oldAddress: '旧地址', oldPhone: '旧手机号', toName: '收款人',
+      toBank: '收款银行', payeeName: '收款人', payeeAccount: '收款账号',
+      payeeBank: '收款银行', beneficiaryName: '收款人', beneficiaryBank: '收款银行',
+      swiftCode: 'SWIFT代码', usdAmount: '美元金额', cnyAmount: '人民币金额',
+      purpose: '用途', remark: '摘要', transferType: '转账类型',
+      channel: '渠道', depositType: '存款类型', productName: '产品名称',
+      productCode: '产品代码', fundCode: '基金代码', fundName: '基金名称',
+      serviceType: '服务类型', customerNo: '客户编号', services: '签约服务',
+      securityTool: '安全工具', batchId: '批次号', totalCount: '总笔数',
+      period: '期数', notifyType: '通知类型', agreementRate: '协定利率',
+      basicAmount: '基本额度', studentName: '学生姓名', school: '学校',
+      denomination: '面额', condition: '残缺程度', exchangeAmount: '兑换金额',
+      maturityDate: '到期日', signType: '签约类型', signDate: '签约日期',
+      passwordStatus: '密码状态', lastChangeDate: '上次修改日期',
+      branch: '开户行', branchCode: '行号', status: '状态',
+      openDate: '开户日期', transactionId: '交易流水号',
+      transactionCount: '交易笔数', transactionDate: '交易日期',
+      transactionAmount: '交易金额', startDate: '开始日期', endDate: '结束日期',
+      effectiveDate: '生效日期', validUntil: '有效期至', expiryDate: '有效期',
+      expiryDate: '有效期', billMonth: '账单月份', totalAmount: '总金额',
+      minPayment: '最低还款', dueDate: '还款日', reportDate: '报告日期',
+      reportDate: '报告日期', queryReason: '查询原因', points: '积分',
+      level: '等级', currentLevel: '当前等级', newLevel: '新等级',
+      reason: '原因', lostDate: '挂失日期', lostType: '挂失类型',
+      currentType: '当前类型', newType: '新类型', resetType: '密码类型',
+      freezeAmount: '冻结金额', freezeReason: '冻结原因', courtOrder: '文号',
+      unfreezeDate: '解冻日期', newDailyLimit: '新日限额',
+      newSingleLimit: '新单笔限额', currentDailyLimit: '当前日限额',
+      dailyLimit: '日限额', singleLimit: '单笔限额',
+      expectedReturn: '预期收益', riskLevel: '风险等级', minAmount: '起购金额',
+      term: '期限', month: '月', term: '期限', autoRenew: '自动转存',
+      direction: '方向', suspendType: '挂失类型', suspendDate: '挂失日期',
+      remainingPrincipal: '剩余本金', repayAmount: '还款金额',
+      principal: '本金', interest: '利息', penalty: '违约金',
+      amount: '金额', totalCount: '总笔数', totalAmount: '总金额',
+      batchId: '批次号', period: '期数', customerNo: '客户编号',
+      companyName: '企业名称', companyAccount: '企业账号',
+      deceasedAccount: '被继承人账号', deceasedName: '被继承人',
+      heirName: '继承人', heirIdNumber: '继承人身份证',
+      deathCertificate: '死亡证明', suspiciousType: '可疑类型',
+      transactionAmount: '交易金额', transactionCount: '交易笔数'
+    };
+    return map[key] || key;
   }
 
-  function updateProgress() {
-    document.getElementById('statProgress').textContent =
-      (state.currentIndex + 1) + '/' + state.questions.length;
-  }
+  function submitEntry() {
+    if (!state.isRunning) return;
 
-  function highlightKey(target, inputLen) {
-    clearKeyHighlight();
-    var cleanIdx = 0;
-    for (var i = 0; i < target.length; i++) {
-      if (target[i] === ',') continue;
-      if (cleanIdx === inputLen) {
-        var ch = target[i];
-        var key = document.querySelector('.key-3d[data-k="' + ch + '"]');
-        if (key) key.classList.add('hl');
-        return;
-      }
-      cleanIdx++;
-    }
-  }
-
-  function clearKeyHighlight() {
-    var keys = document.querySelectorAll('.key-3d');
-    for (var i = 0; i < keys.length; i++) {
-      keys[i].classList.remove('hl');
-    }
-  }
-
-  function focusInput() {
-    setTimeout(function() {
-      document.getElementById('hiddenInput').focus();
-    }, 50);
-  }
-
-  function removeWrongReview() {
-    var items = document.querySelectorAll('.wrong-review');
-    for (var i = 0; i < items.length; i++) {
-      items[i].remove();
-    }
-  }
-
-  function endGame() {
     state.isRunning = false;
-    state.waitingForNext = false;
-    clearInterval(state.timer);
-    clearInterval(state.questionTimer);
-    document.getElementById('hiddenInput').onkeydown = null;
-    clearKeyHighlight();
-
     var elapsed = (Date.now() - state.startTime) / 1000;
-    var minutes = elapsed / 60;
-    var cpm = minutes > 0 ? Math.round(state.totalChars / minutes) : 0;
-    var answered = state.correctCount + state.wrongCount;
-    var accuracy = answered > 0 ? Math.round(state.correctCount / answered * 100) : 100;
+    var fields = state.currentQuestion.fields;
+    var results = [];
+    var correctCount = 0;
 
-    var effectiveMode = getEffectiveMode();
+    for (var i = 0; i < fields.length; i++) {
+      var field = fields[i];
+      var el = document.querySelector('[data-field="' + i + '"]');
+      var userValue = '';
+
+      if (field.type === 'select') {
+        userValue = el.value;
+      } else {
+        userValue = el.value.trim();
+      }
+
+      var isCorrect = userValue === field.value;
+      if (isCorrect) correctCount++;
+
+      results.push({
+        name: field.name,
+        userValue: userValue,
+        correctValue: field.value,
+        isCorrect: isCorrect
+      });
+    }
 
     var record = {
-      id: generateId(),
-      mode: effectiveMode,
-      questionType: state.questionType,
-      totalQuestions: state.questions.length,
-      correctCount: state.correctCount,
-      wrongCount: state.wrongCount,
-      accuracy: accuracy,
-      charsPerMinute: cpm,
+      id: 'R' + generateId(),
+      businessCode: state.currentQuestion.businessCode,
+      businessName: state.currentQuestion.businessName,
+      category: state.currentQuestion.category,
+      codeFirstTryCorrect: state.codeWrongCount === 0,
+      codeWrongCount: state.codeWrongCount,
+      totalFields: fields.length,
+      correctFields: correctCount,
+      wrongFields: fields.length - correctCount,
+      accuracy: fields.length > 0 ? Math.round(correctCount / fields.length * 100) : 0,
       durationSeconds: Math.round(elapsed),
-      score: state.score,
-      maxCombo: state.maxCombo,
       createdAt: formatTime(new Date())
     };
 
-    if (state.wrongCount === 0 && state.correctCount > 0) {
-      setTimeout(function() { Reward.onPerfect(); }, 500);
-    }
-
-    Sound.play('complete');
     saveRecord(record);
-    showResult(record);
-  }
 
-  function showResult(record) {
-    document.getElementById('statsPanel').style.display = 'none';
-    document.getElementById('stopBtn').style.display = 'none';
-    document.getElementById('practiceActions').style.display = 'none';
-    document.getElementById('resultPanel').style.display = 'block';
-
-    var title = record.mode === 'exam' ? '考核结果' : '练习结果';
-    if (state.courseId) {
-      title = '课程关卡结果';
-    }
-    var titleEl = document.getElementById('resultTitle');
-    if (titleEl) titleEl.textContent = title;
-
-    var grid = document.getElementById('resultGrid');
-    grid.innerHTML =
-      '<div class="item"><div class="val">' + record.durationSeconds + 's</div><div class="lbl">总用时</div></div>' +
-      '<div class="item"><div class="val">' + record.correctCount + '/' + record.totalQuestions + '</div><div class="lbl">正确题数</div></div>' +
-      '<div class="item"><div class="val">' + record.wrongCount + '</div><div class="lbl">错误题数</div></div>' +
-      '<div class="item"><div class="val">' + record.accuracy + '%</div><div class="lbl">准确率</div></div>' +
-      '<div class="item"><div class="val">' + record.charsPerMinute + '</div><div class="lbl">字符/分钟</div></div>' +
-      '<div class="item"><div class="val">' + (record.score || 0) + '</div><div class="lbl">总得分</div></div>' +
-      '<div class="item"><div class="val">' + (record.maxCombo || 0) + 'x</div><div class="lbl">最大连击</div></div>';
-
-    removeWrongReview();
-
-    if (state.courseId) {
-      var passed = checkCoursePass(record);
-      var course = getCourseById(state.courseId);
-
-      var passHtml = '<div class="wrong-review" style="text-align:center">';
-      if (passed) {
-        Sound.play('levelup');
-        passHtml += '<h3 style="color:var(--success);font-size:18px">🎉 恭喜通过！</h3>';
-        if (state.courseId < COURSES.length) {
-          var nextCourse = getCourseById(state.courseId + 1);
-          if (nextCourse) {
-            passHtml += '<p style="margin-top:8px">下一关已解锁：' + nextCourse.title + '</p>';
-          }
-        } else {
-          passHtml += '<p style="margin-top:8px">你已完成所有课程！</p>';
-        }
-      } else {
-        passHtml += '<h3 style="color:var(--error);font-size:18px">未达标</h3>';
-        if (course) {
-          passHtml += '<p style="margin-top:8px">要求：' + course.goal.replace('目标：', '') + '</p>';
-        }
-        passHtml += '<p style="margin-top:4px">继续练习后再挑战</p>';
-      }
-      passHtml += '</div>';
-      grid.insertAdjacentHTML('afterend', passHtml);
-      renderCourseList();
+    if (correctCount < fields.length) {
+      addWrongRecord(state.currentQuestion.businessCode);
     }
 
-    if (state.wrongQuestions.length > 0) {
-      var wrongHtml = '<div class="wrong-review"><h3>错题回顾</h3><table class="wrong-table"><thead><tr><th>#</th><th>题目</th><th>你的输入</th><th>原因</th></tr></thead><tbody>';
-      for (var j = 0; j < state.wrongQuestions.length; j++) {
-        var w = state.wrongQuestions[j];
-        wrongHtml += '<tr><td>' + (j + 1) + '</td><td>' + w.question + '</td><td>' + w.userAnswer + '</td><td>' + w.reason + '</td></tr>';
-      }
-      wrongHtml += '</tbody></table></div>';
-      var existingPass = document.querySelector('.wrong-review');
-      if (existingPass) {
-        existingPass.insertAdjacentHTML('afterend', wrongHtml);
-      } else {
-        grid.insertAdjacentHTML('afterend', wrongHtml);
-      }
+    showResult(record, results);
+  }
+
+  function showResult(record, results) {
+    document.getElementById('codeInputScreen').classList.add('hidden');
+    document.getElementById('entryScreen').classList.add('hidden');
+    document.getElementById('resultScreen').classList.remove('hidden');
+
+    var summary = document.getElementById('resultSummary');
+    summary.innerHTML =
+      '<div class="summary-item"><div class="summary-value">' + record.durationSeconds + 's</div><div class="summary-label">用时</div></div>' +
+      '<div class="summary-item"><div class="summary-value">' + record.correctFields + '/' + record.totalFields + '</div><div class="summary-label">正确字段</div></div>' +
+      '<div class="summary-item"><div class="summary-value">' + record.accuracy + '%</div><div class="summary-label">准确率</div></div>' +
+      '<div class="summary-item"><div class="summary-value">' + (record.codeFirstTryCorrect ? '是' : '否') + '</div><div class="summary-label">代码一次正确</div></div>';
+
+    var fieldsHtml = '';
+    for (var i = 0; i < results.length; i++) {
+      var r = results[i];
+      fieldsHtml += '<div class="result-field ' + (r.isCorrect ? 'correct' : 'wrong') + '">';
+      fieldsHtml += '<div class="result-field-name">' + r.name + '</div>';
+      fieldsHtml += '<div class="result-field-user">' + (r.userValue || '(空)') + '</div>';
+      fieldsHtml += '<div class="result-field-answer">' + r.correctValue + '</div>';
+      fieldsHtml += '<div class="result-field-status">' + (r.isCorrect ? '✅' : '❌') + '</div>';
+      fieldsHtml += '</div>';
     }
+    document.getElementById('resultFields').innerHTML = fieldsHtml;
 
-    renderSummary();
-    renderRecent();
-    renderLeaderboard();
+    loadStats();
   }
 
-  function generateQuestions(type, count) {
-    var questions = [];
-    var numLength = state.courseNumLength || 0;
-    for (var i = 0; i < count; i++) {
-      questions.push(generateOne(type, numLength));
-    }
-    return questions;
+  function nextQuestion() {
+    showCodeInputScreen();
   }
 
-  function generateOne(type, numLength) {
-    if (type === 'mixed') {
-      var types = ['number', 'amount', 'card', 'small', 'large'];
-      type = types[Math.floor(Math.random() * types.length)];
-    }
-    switch (type) {
-      case 'number': return genNumber(numLength);
-      case 'amount': return genAmount();
-      case 'card': return genCard();
-      case 'small': return genSmall();
-      case 'large': return genLarge();
-      default: return genNumber(numLength);
-    }
-  }
-
-  function genNumber(length) {
-    var len = length || (5 + Math.floor(Math.random() * 8));
-    var s = '';
-    for (var i = 0; i < len; i++) {
-      s += Math.floor(Math.random() * 10);
-    }
-    return s;
-  }
-
-  function genAmount() {
-    var intPart = Math.floor(Math.random() * 99999) + 1;
-    var dec = Math.floor(Math.random() * 100);
-    return formatNum(intPart) + '.' + String(dec).padStart(2, '0');
-  }
-
-  function genCard() {
-    var is19 = Math.random() > 0.5;
-    var digits = '';
-    var len = is19 ? 19 : 16;
-    for (var i = 0; i < len; i++) {
-      digits += Math.floor(Math.random() * 10);
-    }
-    if (is19) {
-      return digits.slice(0, 4) + ' ' + digits.slice(4, 8) + ' ' + digits.slice(8, 12) + ' ' + digits.slice(12, 16) + ' ' + digits.slice(16);
-    }
-    return digits.slice(0, 4) + ' ' + digits.slice(4, 8) + ' ' + digits.slice(8, 12) + ' ' + digits.slice(12);
-  }
-
-  function genSmall() {
-    var intPart = Math.floor(Math.random() * 10);
-    var dec = Math.floor(Math.random() * 100);
-    return intPart + '.' + String(dec).padStart(2, '0');
-  }
-
-  function genLarge() {
-    var intPart = Math.floor(Math.random() * 99999999) + 1000000;
-    var dec = Math.floor(Math.random() * 100);
-    return formatNum(intPart) + '.' + String(dec).padStart(2, '0');
-  }
-
-  function formatNum(n) {
-    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  function startWrongReview() {
+    setPracticeMode('wrong');
+    showCodeInputScreen();
   }
 
   function generateId() {
     var now = new Date();
-    var base = now.getFullYear() +
+    return now.getFullYear() +
       String(now.getMonth() + 1).padStart(2, '0') +
       String(now.getDate()).padStart(2, '0') +
       String(now.getHours()).padStart(2, '0') +
       String(now.getMinutes()).padStart(2, '0') +
       String(now.getSeconds()).padStart(2, '0');
-    return base + '-' + String(Math.floor(Math.random() * 10000)).padStart(4, '0');
   }
 
   function formatTime(d) {
@@ -1056,18 +620,11 @@
 
   function saveRecord(record) {
     try {
-      var records = getRecords();
+      var records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
       records.unshift(record);
       if (records.length > 200) records.length = 200;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-    } catch (e) {
-      try {
-        var fallback = getRecords();
-        if (fallback.length > 100) fallback.length = 100;
-        fallback.unshift(record);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(fallback));
-      } catch (e2) {}
-    }
+    } catch (e) {}
   }
 
   function getRecords() {
@@ -1078,226 +635,116 @@
     }
   }
 
-  function clearRecords() {
-    if (confirm('确定要清空所有成绩记录吗？')) {
-      localStorage.removeItem(STORAGE_KEY);
-      renderLeaderboard();
-      renderSummary();
-      renderRecent();
-    }
-  }
-
-  function getCourseProgress() {
+  function addWrongRecord(code) {
     try {
-      return JSON.parse(localStorage.getItem(COURSE_KEY)) || { currentLevel: 1, completed: [] };
+      var wrong = JSON.parse(localStorage.getItem(WRONG_KEY)) || {};
+      if (!wrong[code]) wrong[code] = { count: 0 };
+      wrong[code].count++;
+      wrong[code].lastTime = new Date().toISOString();
+      localStorage.setItem(WRONG_KEY, JSON.stringify(wrong));
+    } catch (e) {}
+  }
+
+  function getWrongRecords() {
+    try {
+      var wrong = JSON.parse(localStorage.getItem(WRONG_KEY)) || {};
+      var result = [];
+      for (var code in wrong) {
+        if (wrong.hasOwnProperty(code)) {
+          result.push({ businessCode: code, count: wrong[code].count, lastTime: wrong[code].lastTime });
+        }
+      }
+      return result.sort(function(a, b) { return b.count - a.count; });
     } catch (e) {
-      return { currentLevel: 1, completed: [] };
+      return [];
     }
   }
 
-  function saveCourseProgress(progress) {
-    localStorage.setItem(COURSE_KEY, JSON.stringify(progress));
+  function removeWrongRecord(code) {
+    try {
+      var wrong = JSON.parse(localStorage.getItem(WRONG_KEY)) || {};
+      delete wrong[code];
+      localStorage.setItem(WRONG_KEY, JSON.stringify(wrong));
+    } catch (e) {}
   }
 
-  function renderCourseList() {
-    var progress = getCourseProgress();
-    var container = document.getElementById('courseList');
-    if (!container) return;
-    var html = '';
-    var currentPhase = '';
-
-    for (var i = 0; i < COURSES.length; i++) {
-      var course = COURSES[i];
-      var isCompleted = progress.completed.indexOf(course.id) !== -1;
-      var isCurrent = course.id === progress.currentLevel;
-      var isLocked = course.id > progress.currentLevel && !isCompleted;
-
-      if (course.phase !== currentPhase) {
-        currentPhase = course.phase;
-        html += '<div style="font-size:12px;color:var(--text-secondary);margin-top:8px;margin-bottom:4px;font-weight:600;">' + currentPhase + '</div>';
-      }
-
-      var statusClass = isCompleted ? 'completed' : (isCurrent ? 'active' : (isLocked ? 'locked' : ''));
-      var statusText = isCompleted ? '✓ 已通过' : (isCurrent ? '当前' : (isLocked ? '🔒' : ''));
-
-      html += '<div class="course-item ' + statusClass + '" data-course-id="' + course.id + '" ' + (isLocked ? '' : 'onclick="startCourseLevel(' + course.id + ')"') + '>';
-      html += '<div class="course-title">' + course.title;
-      if (statusText) html += '<span class="course-status ' + (isCompleted ? 'done' : 'current') + '">' + statusText + '</span>';
-      html += '</div>';
-      html += '<div class="course-desc">' + course.desc + '</div>';
-      html += '<div class="course-goal">' + course.goal + '</div>';
-      html += '</div>';
-    }
-
-    container.innerHTML = html;
-  }
-
-  function startCourseLevel(levelId) {
-    var course = getCourseById(levelId);
-    if (!course) return;
-
-    var progress = getCourseProgress();
-    if (levelId > progress.currentLevel) return;
-
-    state.mode = 'course';
-    state.questionType = course.type;
-    state.totalQuestions = course.count;
-    state.courseId = course.id;
-    state.coursePassAccuracy = course.passAccuracy;
-    state.coursePassSpeed = course.passSpeed;
-    state.courseNumLength = course.numLength || 0;
-
-    startGame();
-  }
-
-  function checkCoursePass(record) {
-    if (!state.courseId) return false;
-
-    var passed = true;
-    if (state.coursePassAccuracy > 0 && record.accuracy < state.coursePassAccuracy) {
-      passed = false;
-    }
-    if (state.coursePassSpeed > 0 && record.charsPerMinute < state.coursePassSpeed) {
-      passed = false;
-    }
-
-    if (passed) {
-      var progress = getCourseProgress();
-      if (progress.completed.indexOf(state.courseId) === -1) {
-        progress.completed.push(state.courseId);
-      }
-      if (state.courseId < COURSES.length) {
-        progress.currentLevel = Math.max(progress.currentLevel, state.courseId + 1);
-      }
-      saveCourseProgress(progress);
-    }
-
-    return passed;
-  }
-
-  function renderLeaderboard(sortField, filterType) {
-    sortField = sortField || 'accuracy';
-    filterType = filterType || 'all';
+  function loadStats() {
     var records = getRecords();
-    var tbody = document.getElementById('leaderboardBody');
-    if (!tbody) return;
+    var el = document.getElementById('statTotal');
+    if (el) el.textContent = records.length;
 
-    var filtered = records;
+    if (records.length > 0) {
+      var codeCorrect = 0;
+      var totalFields = 0;
+      var correctFields = 0;
+      var totalTime = 0;
 
-    if (filterType && filterType !== 'all') {
-      filtered = filtered.filter(function(r) { return r.questionType === filterType; });
+      for (var i = 0; i < records.length; i++) {
+        if (records[i].codeFirstTryCorrect) codeCorrect++;
+        totalFields += records[i].totalFields;
+        correctFields += records[i].correctFields;
+        totalTime += records[i].durationSeconds;
+      }
+
+      var codeAccuracy = Math.round(codeCorrect / records.length * 100);
+      var fieldAccuracy = totalFields > 0 ? Math.round(correctFields / totalFields * 100) : 0;
+      var avgTime = Math.round(totalTime / records.length);
+
+      document.getElementById('statCodeAccuracy').textContent = codeAccuracy + '%';
+      document.getElementById('statFieldAccuracy').textContent = fieldAccuracy + '%';
+      document.getElementById('statAvgTime').textContent = avgTime + 's';
     }
 
-    if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="10">暂无记录</td></tr>';
+    renderRecentList(records.slice(0, 10));
+    renderWrongList();
+  }
+
+  function renderRecentList(records) {
+    var el = document.getElementById('recentList');
+    if (records.length === 0) {
+      el.innerHTML = '<div class="empty-state">暂无记录</div>';
       return;
     }
 
-    filtered.sort(function(a, b) {
-      if (sortField === 'accuracy') {
-        if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
-        return b.charsPerMinute - a.charsPerMinute;
-      }
-      if (sortField === 'charsPerMinute') return b.charsPerMinute - a.charsPerMinute;
-      if (sortField === 'durationSeconds') return a.durationSeconds - b.durationSeconds;
-      return 0;
-    });
-
     var html = '';
-    var limit = Math.min(filtered.length, 50);
-    for (var i = 0; i < limit; i++) {
-      var r = filtered[i];
-      var modeLabel = '练习';
-      if (r.mode === 'exam') modeLabel = '考核';
-      else if (r.mode === 'course') modeLabel = '课程';
-
-      html += '<tr>' +
-        '<td>' + (i + 1) + '</td>' +
-        '<td>' + modeLabel + '</td>' +
-        '<td>' + typeLabel(r.questionType) + '</td>' +
-        '<td>' + r.totalQuestions + '</td>' +
-        '<td>' + r.correctCount + '</td>' +
-        '<td>' + r.wrongCount + '</td>' +
-        '<td>' + r.accuracy + '%</td>' +
-        '<td>' + r.charsPerMinute + '</td>' +
-        '<td>' + r.durationSeconds + 's</td>' +
-        '<td>' + r.createdAt + '</td>' +
-        '</tr>';
-    }
-    tbody.innerHTML = html;
-  }
-
-  function renderSummary() {
-    var records = getRecords();
-    var el = document.getElementById('summaryStats');
-    if (!el) return;
-
-    if (!records.length) {
-      el.innerHTML = '<p>暂无记录</p>';
-      return;
-    }
-
-    var totalSpeed = 0;
-    var maxSpeed = 0;
-    var maxAccuracy = 0;
-
     for (var i = 0; i < records.length; i++) {
-      totalSpeed += records[i].charsPerMinute;
-      if (records[i].charsPerMinute > maxSpeed) maxSpeed = records[i].charsPerMinute;
-      if (records[i].accuracy > maxAccuracy) maxAccuracy = records[i].accuracy;
-    }
-
-    var avgSpeed = Math.round(totalSpeed / records.length);
-
-    el.innerHTML =
-      '<p>平均速度：<strong>' + avgSpeed + '</strong> CPM</p>' +
-      '<p>最高速度：<strong>' + maxSpeed + '</strong> CPM</p>' +
-      '<p>最高准确率：<strong>' + maxAccuracy + '%</strong></p>' +
-      '<p>总次数：<strong>' + records.length + '</strong></p>';
-  }
-
-  function renderRecent() {
-    var records = getRecords();
-    var el = document.getElementById('recentRecords');
-    if (!el) return;
-
-    var recent = records.slice(0, 10);
-
-    if (!recent.length) {
-      el.innerHTML = '<p>暂无记录</p>';
-      return;
-    }
-
-    var html = '';
-    for (var i = 0; i < recent.length; i++) {
-      var r = recent[i];
-      var modeLabel = '练习';
-      if (r.mode === 'exam') modeLabel = '考核';
-      else if (r.mode === 'course') modeLabel = '课程';
-
-      html += '<div class="record-item">' +
-        modeLabel + ' | ' +
-        r.createdAt + ' | ' +
-        r.charsPerMinute + ' CPM | ' +
-        r.accuracy + '%' +
-        '</div>';
+      var r = records[i];
+      html += '<div class="recent-item">';
+      html += '<div class="recent-item-header">';
+      html += '<span class="recent-item-code">' + r.businessCode + '</span>';
+      html += '<span class="recent-item-accuracy ' + (r.accuracy >= 80 ? 'good' : 'bad') + '">' + r.accuracy + '%</span>';
+      html += '</div>';
+      html += '<div class="recent-item-name">' + r.businessName + ' | ' + r.durationSeconds + 's</div>';
+      html += '</div>';
     }
     el.innerHTML = html;
   }
 
-  function typeLabel(type) {
-    var labels = {
-      number: '纯数字',
-      amount: '金额',
-      card: '银行卡',
-      small: '小金额',
-      large: '大金额',
-      mixed: '混合'
-    };
-    return labels[type] || type;
+  function renderWrongList() {
+    var wrongRecords = getWrongRecords();
+    var el = document.getElementById('wrongList');
+
+    if (wrongRecords.length === 0) {
+      el.innerHTML = '<div class="empty-state">暂无错题</div>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < wrongRecords.length; i++) {
+      var w = wrongRecords[i];
+      var question = QUESTIONS.find(function(q) { return q.businessCode === w.businessCode; });
+      if (!question) continue;
+
+      html += '<div class="wrong-item" data-code="' + w.businessCode + '">';
+      html += '<div class="wrong-item-header">';
+      html += '<span class="wrong-item-code">' + w.businessCode + '</span>';
+      html += '<span class="wrong-item-count">' + w.count + '次</span>';
+      html += '</div>';
+      html += '<div class="wrong-item-name">' + question.businessName + '</div>';
+      html += '</div>';
+    }
+    el.innerHTML = html;
   }
 
   document.addEventListener('DOMContentLoaded', init);
-
-  window.startCourseLevel = startCourseLevel;
 })();

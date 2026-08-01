@@ -3,305 +3,171 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KeyMaster Pro - 银行数字键盘训练</title>
+  <title>银行小键盘业务练习系统</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
   <div class="app">
-    <!-- 顶部导航 -->
     <header class="header">
       <div class="header-left">
-        <div class="logo">
-          <span class="logo-icon">⌨</span>
-          <span class="logo-text">KeyMaster</span>
-          <span class="logo-badge">PRO</span>
-        </div>
-      </div>
-      <div class="header-center">
-        <div class="mode-switch">
-          <button class="mode-btn active" data-mode="practice">
-            <span class="mode-icon">📝</span>
-            <span>练习</span>
-          </button>
-          <button class="mode-btn" data-mode="exam">
-            <span class="mode-icon">⏱</span>
-            <span>考核</span>
-          </button>
-          <button class="mode-btn" data-mode="course">
-            <span class="mode-icon">🎓</span>
-            <span>课程</span>
-          </button>
-        </div>
+        <span class="logo-icon">🏦</span>
+        <h1 class="logo-text">银行小键盘业务练习</h1>
       </div>
       <div class="header-right">
-        <div class="sound-toggle" id="soundToggle" title="开关音效">
-          <span class="sound-icon">🔊</span>
+        <div class="practice-mode-selector">
+          <button class="mode-btn active" data-practice="random">随机练习</button>
+          <button class="mode-btn" data-practice="sequential">顺序练习</button>
+          <button class="mode-btn" data-practice="category">分类练习</button>
+          <button class="mode-btn" data-practice="wrong">错题复练</button>
         </div>
+        <select class="category-select" id="categorySelect" style="display:none">
+          <option value="查询类业务">查询类业务</option>
+          <option value="存取款业务">存取款业务</option>
+          <option value="转账汇款业务">转账汇款业务</option>
+          <option value="客户维护业务">客户维护业务</option>
+          <option value="卡业务">卡业务</option>
+          <option value="特殊业务">特殊业务</option>
+        </select>
       </div>
     </header>
 
-    <!-- 主内容区 -->
-    <div class="main-layout">
-      <!-- 左侧配置面板 -->
-      <aside class="config-panel">
-        <div class="panel-card" id="typeSection">
-          <div class="panel-header">
-            <span class="panel-icon">🎯</span>
-            <h3>题型选择</h3>
+    <div class="main-content">
+      <!-- 业务代码输入界面 -->
+      <div class="code-input-screen" id="codeInputScreen">
+        <div class="screen-left">
+          <div class="question-info">
+            <div class="question-number" id="questionNumber">第 1 题</div>
+            <div class="business-name" id="businessName">请输入业务代码</div>
+            <div class="business-desc" id="businessDesc">输入五位业务代码后按 Enter 确认</div>
           </div>
-          <div class="type-grid">
-            <button class="type-btn active" data-type="number">
-              <span class="type-num">123</span>
-              <span class="type-name">纯数字</span>
-            </button>
-            <button class="type-btn" data-type="amount">
-              <span class="type-num">¥</span>
-              <span class="type-name">金额</span>
-            </button>
-            <button class="type-btn" data-type="card">
-              <span class="type-num">💳</span>
-              <span class="type-name">银行卡</span>
-            </button>
-            <button class="type-btn" data-type="small">
-              <span class="type-num">.00</span>
-              <span class="type-name">小金额</span>
-            </button>
-            <button class="type-btn" data-type="large">
-              <span class="type-num">M</span>
-              <span class="type-name">大金额</span>
-            </button>
-            <button class="type-btn" data-type="mixed">
-              <span class="type-num">🎲</span>
-              <span class="type-name">混合</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="panel-card" id="examConfig">
-          <div class="panel-header">
-            <span class="panel-icon">📊</span>
-            <h3>题目数量</h3>
-          </div>
-          <div class="count-selector">
-            <button class="count-btn active" data-count="20">20</button>
-            <button class="count-btn" data-count="50">50</button>
-            <button class="count-btn" data-count="100">100</button>
-          </div>
-        </div>
-
-        <div class="panel-card" id="coursePanel" style="display:none">
-          <div class="panel-header">
-            <span class="panel-icon">📚</span>
-            <h3>学习课程</h3>
-          </div>
-          <div class="course-list" id="courseList"></div>
-        </div>
-
-        <div class="action-section">
-          <button class="action-btn primary" id="startBtn">
-            <span class="btn-icon">▶</span>
-            开始练习
-          </button>
-          <button class="action-btn danger" id="stopBtn" style="display:none">
-            <span class="btn-icon">⏹</span>
-            结束考核
-          </button>
-          <div class="practice-actions" id="practiceActions" style="display:none">
-            <button class="action-btn secondary" id="skipBtn">⏭ 下一题</button>
-            <button class="action-btn secondary" id="resetBtn">🔄 重置</button>
-            <button class="action-btn danger" id="endPracticeBtn">⏹ 结束</button>
-          </div>
-        </div>
-      </aside>
-
-      <!-- 中间主游戏区 -->
-      <main class="game-area">
-        <!-- 统计条 -->
-        <div class="stats-bar" id="statsPanel" style="display:none">
-          <div class="stat-chip">
-            <span class="stat-icon">⏱</span>
-            <div class="stat-info">
-              <span class="stat-val" id="statTime">0.0</span>
-              <span class="stat-lbl">秒</span>
-            </div>
-          </div>
-          <div class="stat-chip warning" id="questionTimePanel" style="display:none">
-            <span class="stat-icon">⏰</span>
-            <div class="stat-info">
-              <span class="stat-val" id="statQuestionTime">20.0</span>
-              <span class="stat-lbl">剩余</span>
-            </div>
-          </div>
-          <div class="stat-chip">
-            <span class="stat-icon">⚡</span>
-            <div class="stat-info">
-              <span class="stat-val" id="statSpeed">0</span>
-              <span class="stat-lbl">CPM</span>
-            </div>
-          </div>
-          <div class="stat-chip">
-            <span class="stat-icon">🎯</span>
-            <div class="stat-info">
-              <span class="stat-val" id="statAccuracy">100%</span>
-              <span class="stat-lbl">准确率</span>
-            </div>
-          </div>
-          <div class="stat-chip">
-            <span class="stat-icon">📝</span>
-            <div class="stat-info">
-              <span class="stat-val" id="statProgress">0/0</span>
-              <span class="stat-lbl">进度</span>
-            </div>
-          </div>
-          <div class="stat-chip combo-chip" id="comboChip" style="display:none">
-            <span class="stat-icon">🔥</span>
-            <div class="stat-info">
-              <span class="stat-val" id="statCombo">0</span>
-              <span class="stat-lbl">连击</span>
-            </div>
-          </div>
-          <div class="stat-chip score-chip">
-            <span class="stat-icon">⭐</span>
-            <div class="stat-info">
-              <span class="stat-val" id="statScore">0</span>
-              <span class="stat-lbl">得分</span>
+          <div class="code-input-area">
+            <div class="code-label">业务代码</div>
+            <div class="code-input-wrapper">
+              <input type="text" id="codeInput" class="code-input" maxlength="5" placeholder="输入5位数字" autocomplete="off">
+              <div class="code-hint">按 Enter 确认</div>
             </div>
           </div>
         </div>
-
-        <!-- 游戏面板 -->
-        <div class="game-card" id="gamePanel">
-          <!-- 奖励弹出层 -->
-          <div class="reward-overlay" id="rewardOverlay"></div>
-          <div class="particles-container" id="particlesContainer"></div>
-
-          <div class="target-section">
-            <div class="target-label">目标数字</div>
-            <div class="target-display" id="targetDisplay">点击开始按钮</div>
-          </div>
-
-          <div class="input-section">
-            <div class="input-label">你的输入</div>
-            <div class="input-display" id="inputDisplay"></div>
-            <input type="text" id="hiddenInput" class="hidden-input" autocomplete="off">
-          </div>
-
-          <!-- 3D键盘 -->
-          <div class="numpad-container">
-            <div class="numpad-3d">
-              <div class="numpad-row">
-                <div class="key-3d" data-k="7"><span>7</span></div>
-                <div class="key-3d" data-k="8"><span>8</span></div>
-                <div class="key-3d" data-k="9"><span>9</span></div>
+        <div class="screen-right">
+          <div class="info-card">
+            <div class="info-header">
+              <span class="info-icon">📋</span>
+              <span>业务信息</span>
+            </div>
+            <div class="info-content">
+              <div class="info-item">
+                <span class="info-label">分类</span>
+                <span class="info-value" id="infoCategory">-</span>
               </div>
-              <div class="numpad-row">
-                <div class="key-3d" data-k="4"><span>4</span></div>
-                <div class="key-3d" data-k="5"><span>5</span></div>
-                <div class="key-3d" data-k="6"><span>6</span></div>
-              </div>
-              <div class="numpad-row">
-                <div class="key-3d" data-k="1"><span>1</span></div>
-                <div class="key-3d" data-k="2"><span>2</span></div>
-                <div class="key-3d" data-k="3"><span>3</span></div>
-              </div>
-              <div class="numpad-row">
-                <div class="key-3d wide" data-k="0"><span>0</span></div>
-                <div class="key-3d" data-k="."><span>.</span></div>
+              <div class="info-item">
+                <span class="info-label">难度</span>
+                <span class="info-value" id="infoDifficulty">-</span>
               </div>
             </div>
           </div>
-        </div>
-
-        <!-- 结果面板 -->
-        <div class="result-card" id="resultPanel" style="display:none">
-          <div class="result-header">
-            <h2 id="resultTitle">考核结果</h2>
-          </div>
-          <div class="result-grid" id="resultGrid"></div>
-          <div class="result-actions">
-            <button class="action-btn primary" id="retryBtn">🔄 再来一次</button>
-            <button class="action-btn secondary" id="backBtn">↩ 返回</button>
-          </div>
-        </div>
-      </main>
-
-      <!-- 右侧统计面板 -->
-      <aside class="stats-panel">
-        <div class="panel-card">
-          <div class="panel-header">
-            <span class="panel-icon">📈</span>
-            <h3>统计数据</h3>
-          </div>
-          <div class="summary-content" id="summaryStats">
-            <div class="empty-state">
-              <span class="empty-icon">📊</span>
-              <p>暂无记录</p>
+          <div class="error-card hidden" id="errorCard">
+            <div class="error-header">
+              <span class="error-icon">❌</span>
+              <span>代码错误</span>
+            </div>
+            <div class="error-content">
+              <div class="error-item">
+                <span class="error-label">你输入的代码</span>
+                <span class="error-value" id="errorCode">-</span>
+              </div>
+              <div class="error-item">
+                <span class="error-label">正确业务代码</span>
+                <span class="error-value correct" id="correctCode">-</span>
+              </div>
+              <div class="error-hint">请重新输入正确代码继续</div>
             </div>
           </div>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-header">
-            <span class="panel-icon">🏆</span>
-            <h3>最近成绩</h3>
-          </div>
-          <div class="recent-content" id="recentRecords">
-            <div class="empty-state">
-              <span class="empty-icon">🏅</span>
-              <p>暂无记录</p>
-            </div>
-          </div>
-        </div>
-      </aside>
-    </div>
-
-    <!-- 底部排行榜 -->
-    <div class="leaderboard-section">
-      <div class="leaderboard-header">
-        <div class="leaderboard-title">
-          <span class="lb-icon">🏅</span>
-          <h3>排行榜</h3>
-        </div>
-        <div class="leaderboard-controls">
-          <select class="select-control" id="sortField">
-            <option value="accuracy">按准确率</option>
-            <option value="charsPerMinute">按速度</option>
-            <option value="durationSeconds">按用时</option>
-          </select>
-          <select class="select-control" id="filterType">
-            <option value="all">全部题型</option>
-            <option value="number">纯数字</option>
-            <option value="amount">金额</option>
-            <option value="card">银行卡</option>
-            <option value="small">小金额</option>
-            <option value="large">大金额</option>
-            <option value="mixed">混合</option>
-          </select>
-          <button class="control-btn danger" id="clearBtn">清空</button>
         </div>
       </div>
-      <div class="leaderboard-table-wrap">
-        <table class="leaderboard-table">
-          <thead>
-            <tr>
-              <th class="rank-col">#</th>
-              <th>模式</th>
-              <th>题型</th>
-              <th>题数</th>
-              <th>正确</th>
-              <th>错误</th>
-              <th>准确率</th>
-              <th>速度</th>
-              <th>用时</th>
-              <th>日期</th>
-            </tr>
-          </thead>
-          <tbody id="leaderboardBody">
-            <tr class="empty-row"><td colspan="10">暂无记录</td></tr>
-          </tbody>
-        </table>
+
+      <!-- 业务录入界面 -->
+      <div class="entry-screen hidden" id="entryScreen">
+        <div class="entry-left">
+          <div class="entry-header">
+            <div class="entry-title" id="entryTitle">业务录入</div>
+            <div class="entry-subtitle" id="entrySubtitle">请根据右侧资料填写以下字段</div>
+          </div>
+          <div class="entry-form" id="entryForm">
+            <!-- 动态生成的表单字段 -->
+          </div>
+          <div class="entry-actions">
+            <button class="submit-btn" id="submitBtn">提交 (Enter)</button>
+          </div>
+        </div>
+        <div class="entry-right">
+          <div class="reference-panel" id="referencePanel">
+            <!-- 动态生成的参考资料 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 结果界面 -->
+      <div class="result-screen hidden" id="resultScreen">
+        <div class="result-card">
+          <div class="result-header">
+            <h2>练习结果</h2>
+            <div class="result-summary" id="resultSummary"></div>
+          </div>
+          <div class="result-fields" id="resultFields">
+            <!-- 动态生成的字段结果 -->
+          </div>
+          <div class="result-actions">
+            <button class="action-btn primary" id="nextBtn">下一题</button>
+            <button class="action-btn secondary" id="reviewBtn">查看错题</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 统计面板 -->
+      <div class="stats-panel" id="statsPanel">
+        <div class="stats-card">
+          <div class="stats-header">
+            <span class="stats-icon">📊</span>
+            <span>练习统计</span>
+          </div>
+          <div class="stats-content">
+            <div class="stat-item">
+              <span class="stat-label">总练习次数</span>
+              <span class="stat-value" id="statTotal">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">代码一次正确率</span>
+              <span class="stat-value" id="statCodeAccuracy">0%</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">字段准确率</span>
+              <span class="stat-value" id="statFieldAccuracy">0%</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">平均用时</span>
+              <span class="stat-value" id="statAvgTime">0s</span>
+            </div>
+          </div>
+        </div>
+        <div class="stats-card">
+          <div class="stats-header">
+            <span class="stats-icon">🏆</span>
+            <span>最近记录</span>
+          </div>
+          <div class="recent-list" id="recentList">
+            <div class="empty-state">暂无记录</div>
+          </div>
+        </div>
+        <div class="stats-card">
+          <div class="stats-header">
+            <span class="stats-icon">❌</span>
+            <span>常错业务</span>
+          </div>
+          <div class="wrong-list" id="wrongList">
+            <div class="empty-state">暂无错题</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
