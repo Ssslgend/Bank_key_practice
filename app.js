@@ -133,6 +133,8 @@
 
     document.getElementById('codeInput').addEventListener('input', function() {
       this.value = this.value.replace(/[^0-9]/g, '').slice(0, 5);
+      this.classList.remove('error');
+      document.getElementById('errorCard').classList.add('hidden');
     });
   }
 
