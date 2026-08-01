@@ -376,6 +376,8 @@
       document.getElementById('errorCard').classList.remove('hidden');
       document.getElementById('errorCode').textContent = input;
       document.getElementById('correctCode').textContent = question.businessCode;
+      document.getElementById('codeInput').value = '';
+      document.getElementById('codeInput').focus();
     }
   }
 
