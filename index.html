@@ -48,24 +48,6 @@
               <div class="code-hint">按 Enter 确认</div>
             </div>
           </div>
-        </div>
-        <div class="screen-right">
-          <div class="info-card">
-            <div class="info-header">
-              <span class="info-icon">📋</span>
-              <span>业务信息</span>
-            </div>
-            <div class="info-content">
-              <div class="info-item">
-                <span class="info-label">分类</span>
-                <span class="info-value" id="infoCategory">-</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">难度</span>
-                <span class="info-value" id="infoDifficulty">-</span>
-              </div>
-            </div>
-          </div>
           <div class="error-card hidden" id="errorCard">
             <div class="error-header">
               <span class="error-icon">❌</span>
@@ -84,6 +66,31 @@
             </div>
           </div>
         </div>
+        <div class="screen-right">
+          <div class="info-card">
+            <div class="info-header">
+              <span class="info-icon">📋</span>
+              <span>业务信息</span>
+            </div>
+            <div class="info-content">
+              <div class="info-item">
+                <span class="info-label">分类</span>
+                <span class="info-value" id="infoCategory">-</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">难度</span>
+                <span class="info-value" id="infoDifficulty">-</span>
+              </div>
+            </div>
+          </div>
+          <div class="reference-preview" id="referencePreview">
+            <div class="ref-preview-header">
+              <span class="ref-preview-icon">📖</span>
+              <span>参考资料预览</span>
+            </div>
+            <div class="ref-preview-content" id="referencePreviewContent"></div>
+          </div>
+        </div>
       </div>
 
       <!-- 业务录入界面 -->
@@ -93,17 +100,13 @@
             <div class="entry-title" id="entryTitle">业务录入</div>
             <div class="entry-subtitle" id="entrySubtitle">请根据右侧资料填写以下字段</div>
           </div>
-          <div class="entry-form" id="entryForm">
-            <!-- 动态生成的表单字段 -->
-          </div>
+          <div class="entry-form" id="entryForm"></div>
           <div class="entry-actions">
             <button class="submit-btn" id="submitBtn">提交 (Enter)</button>
           </div>
         </div>
         <div class="entry-right">
-          <div class="reference-panel" id="referencePanel">
-            <!-- 动态生成的参考资料 -->
-          </div>
+          <div class="reference-panel" id="referencePanel"></div>
         </div>
       </div>
 
@@ -114,9 +117,7 @@
             <h2>练习结果</h2>
             <div class="result-summary" id="resultSummary"></div>
           </div>
-          <div class="result-fields" id="resultFields">
-            <!-- 动态生成的字段结果 -->
-          </div>
+          <div class="result-fields" id="resultFields"></div>
           <div class="result-actions">
             <button class="action-btn primary" id="nextBtn">下一题</button>
             <button class="action-btn secondary" id="reviewBtn">查看错题</button>
