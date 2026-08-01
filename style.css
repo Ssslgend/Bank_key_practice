@@ -658,6 +658,17 @@ body {
 .ref-preview-value { font-family: var(--mono); font-weight: 500; }
 
 /* Reference Highlight */
+.ref-card {
+  transition: all 0.2s;
+  border: 2px solid transparent;
+}
+
+.ref-card.highlight {
+  border-color: var(--primary);
+  background: rgba(74,158,255,0.08);
+  box-shadow: 0 0 15px rgba(74,158,255,0.15);
+}
+
 .ref-item {
   display: flex;
   justify-content: space-between;

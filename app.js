@@ -207,17 +207,26 @@
 
   function renderReferencePreview() {
     var ref = state.currentQuestion.reference;
+    var fields = state.currentQuestion.fields;
     var container = document.getElementById('referencePreviewContent');
     var html = '';
-    for (var key in ref) {
-      if (ref.hasOwnProperty(key)) {
-        html += '<div class="ref-preview-item">';
-        html += '<span class="ref-preview-label">' + formatRefKey(key) + '</span>';
-        html += '<span class="ref-preview-value">' + ref[key] + '</span>';
-        html += '</div>';
+    var shownKeys = {};
+
+    for (var i = 0; i < fields.length; i++) {
+      var refKeys = state.fieldMapping[i] || [];
+      for (var j = 0; j < refKeys.length; j++) {
+        var key = refKeys[j];
+        if (!shownKeys[key] && ref[key] !== undefined) {
+          html += '<div class="ref-preview-item">';
+          html += '<span class="ref-preview-label">' + formatRefKey(key) + '</span>';
+          html += '<span class="ref-preview-value">' + ref[key] + '</span>';
+          html += '</div>';
+          shownKeys[key] = true;
+        }
       }
     }
-    container.innerHTML = html;
+
+    container.innerHTML = html || '<div class="empty-state">暂无参考信息</div>';
   }
 
   function buildFieldMapping() {
@@ -440,17 +449,27 @@
   }
 
   function highlightRefForField(fieldIndex) {
+    var refCards = document.querySelectorAll('.ref-card');
+    for (var i = 0; i < refCards.length; i++) {
+      refCards[i].classList.remove('highlight');
+    }
+
     var refItems = document.querySelectorAll('.ref-item');
-    for (var i = 0; i < refItems.length; i++) {
-      refItems[i].classList.remove('highlight');
+    for (var j = 0; j < refItems.length; j++) {
+      refItems[j].classList.remove('highlight');
+    }
+
+    var card = document.querySelector('[data-ref-for-field="' + fieldIndex + '"]');
+    if (card) {
+      card.classList.add('highlight');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     var refKeys = state.fieldMapping[fieldIndex] || [];
-    for (var j = 0; j < refKeys.length; j++) {
-      var item = document.querySelector('[data-ref-key="' + refKeys[j] + '"]');
+    for (var k = 0; k < refKeys.length; k++) {
+      var item = document.querySelector('[data-ref-key="' + refKeys[k] + '"]');
       if (item) {
         item.classList.add('highlight');
-        item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     }
   }
@@ -522,52 +541,40 @@
   function renderReference() {
     var panel = document.getElementById('referencePanel');
     var ref = state.currentQuestion.reference;
+    var fields = state.currentQuestion.fields;
     var html = '';
+    var shownKeys = {};
 
-    var sections = [
-      { title: '客户资料', keys: ['customerName', 'accountName', 'borrower', 'deceasedName', 'heirName', 'companyName', 'beneficiaryName', 'payeeName', 'toName'] },
-      { title: '账户资料', keys: ['accountNumber', 'cardNumber', 'debitCard', 'creditCard', 'fromAccount', 'toAccount', 'depositAccount', 'loanAccount', 'oldCardNumber', 'deceasedAccount', 'companyAccount', 'payeeAccount'] },
-      { title: '业务资料', keys: ['amount', 'principal', 'balance', 'remainingPrincipal', 'repayAmount', 'share', 'totalAmount', 'monthlyAmount', 'fee', 'rate', 'term', 'interest', 'penalty', 'freezeAmount', 'monthlyInterest', 'monthlyWithdraw', 'exchangeAmount', 'basicAmount', 'newDailyLimit', 'newSingleLimit', 'currentDailyLimit', 'dailyLimit', 'singleLimit', 'totalCount', 'transactionAmount', 'transactionCount', 'usdAmount', 'cnyAmount', 'points', 'depositCount'] },
-      { title: '证件信息', keys: ['idType', 'idNumber', 'newIdNumber', 'heirIdNumber', 'phone', 'newPhone', 'toPhone', 'address', 'newAddress', 'oldAddress', 'oldPhone', 'socialSecurityNo', 'taxNo', 'deathCertificate'] },
-      { title: '交易信息', keys: ['transactionId', 'appointmentId', 'batchId', 'courtOrder', 'fundCode', 'fundName', 'productCode', 'productName', 'swiftCode', 'beneficiaryBank', 'toBank', 'payeeBank', 'transferType', 'serviceType', 'customerNo', 'services', 'securityTool', 'notifyType', 'agreementRate', 'source', 'denomination', 'condition', 'studentName', 'school', 'lostType', 'lostDate', 'reportDate', 'resetType', 'reason', 'purpose', 'remark', 'direction', 'autoRenew', 'suspiciousType', 'queryReason', 'term', 'riskLevel', 'minAmount', 'expectedReturn', 'expiryDate', 'validUntil', 'signType', 'signDate', 'passwordStatus', 'lastChangeDate', 'branch', 'branchCode', 'status', 'openDate', 'startDate', 'endDate', 'effectiveDate', 'date', 'billMonth', 'totalAmount', 'minPayment', 'dueDate', 'taxYear', 'interestIncome', 'taxAmount', 'maturityDate', 'balance', 'loanType', 'currentLevel', 'newLevel', 'currentType', 'newType', 'cardType', 'accountType', 'currency', 'period', 'taxType', 'taxPeriod', 'signType', 'signDate', 'passwordStatus', 'lastChangeDate', 'branch', 'branchCode', 'status', 'openDate', 'suspendType', 'suspendDate'] }
-    ];
+    for (var i = 0; i < fields.length; i++) {
+      var field = fields[i];
+      var refKeys = state.fieldMapping[i] || [];
 
-    var usedKeys = {};
+      if (refKeys.length > 0) {
+        html += '<div class="ref-card" data-ref-for-field="' + i + '">';
+        html += '<div class="ref-header">' + field.name + '</div>';
 
-    for (var s = 0; s < sections.length; s++) {
-      var section = sections[s];
-      var items = [];
-
-      for (var k = 0; k < section.keys.length; k++) {
-        var key = section.keys[k];
-        if (ref[key] !== undefined && !usedKeys[key]) {
-          items.push({ key: key, value: ref[key] });
-          usedKeys[key] = true;
+        for (var j = 0; j < refKeys.length; j++) {
+          var key = refKeys[j];
+          if (!shownKeys[key] && ref[key] !== undefined) {
+            html += '<div class="ref-item" data-ref-key="' + key + '">';
+            html += '<span class="ref-label">' + formatRefKey(key) + '</span>';
+            html += '<span class="ref-value">' + ref[key] + '</span>';
+            html += '</div>';
+            shownKeys[key] = true;
+          }
         }
-      }
 
-      if (items.length > 0) {
-        html += '<div class="ref-card">';
-        html += '<div class="ref-header">' + section.title + '</div>';
-        for (var i = 0; i < items.length; i++) {
-          html += '<div class="ref-item" data-ref-key="' + items[i].key + '">';
-          html += '<span class="ref-label">' + formatRefKey(items[i].key) + '</span>';
-          html += '<span class="ref-value">' + items[i].value + '</span>';
-          html += '</div>';
-        }
         html += '</div>';
       }
     }
 
     for (var remaining in ref) {
-      if (ref.hasOwnProperty(remaining) && !usedKeys[remaining]) {
-        if (!html.includes('data-ref-key="' + remaining + '"')) {
-          html += '<div class="ref-card"><div class="ref-header">其他信息</div>';
-          html += '<div class="ref-item" data-ref-key="' + remaining + '">';
-          html += '<span class="ref-label">' + formatRefKey(remaining) + '</span>';
-          html += '<span class="ref-value">' + ref[remaining] + '</span>';
-          html += '</div></div>';
-        }
+      if (ref.hasOwnProperty(remaining) && !shownKeys[remaining]) {
+        html += '<div class="ref-card"><div class="ref-header">其他信息</div>';
+        html += '<div class="ref-item" data-ref-key="' + remaining + '">';
+        html += '<span class="ref-label">' + formatRefKey(remaining) + '</span>';
+        html += '<span class="ref-value">' + ref[remaining] + '</span>';
+        html += '</div></div>';
       }
     }
 
