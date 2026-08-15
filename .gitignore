@@ -25,3 +25,7 @@ package-lock.json
 # One-off temp scripts (e.g. .tmp-validate.js)
 .tmp-*.js
 *.tmp
+
+# Rust/Tauri build output
+target/
+src-tauri/target/

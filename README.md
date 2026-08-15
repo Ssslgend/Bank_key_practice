@@ -11,7 +11,13 @@
 node server.js          # 然后浏览器打开 http://127.0.0.1:8000
 
 # 方式二：直接双击 index.html（无网络限制）
-# 方式三：Electron 桌面应用
+# 方式三：桌面应用（Rust/Tauri，点击 exe 即用，无需浏览器）
+node scripts/sync-tauri-ui.js   # 同步前端资源到 src-tauri/ui
+cd src-tauri && cargo build --release
+# 产物: src-tauri/target/release/bank-numpad.exe（或复制到 dist/银行小键盘业务练习.exe）
+# 也可用 Electron: npm install && npm start / npm run build
+
+# 方式四：Electron 桌面应用
 npm install
 npm start               # 开发运行
 npm run build           # 打包 Windows 安装包
@@ -87,6 +93,12 @@ npm run build           # 打包 Windows 安装包
 ├── app.js                核心逻辑（题库数据、状态机、DOM、存储、统计）
 ├── practice-core.js      纯逻辑模块（队列/评分/校验/资料匹配，可独立测试）
 ├── server.js             零依赖静态服务器（node server.js）
+├── src-tauri/            Rust/Tauri 桌面外壳（点击 exe 运行，无需浏览器）
+│   ├── src/main.rs       Tauri 入口
+│   ├── ui/               桌面版前端资源（index.html/app.js/practice-core.js/style.css 副本）
+│   ├── tauri.conf.json   窗口配置 + 前端资源指向（frontendDist: ui）
+│   └── icons/            应用图标
+├── scripts/sync-tauri-ui.js  同步前端文件到 src-tauri/ui（改前端后运行）
 ├── main.js + package.json Electron 桌面打包配置
 ├── tests/
 │   ├── practice-core.test.js    核心纯函数单元测试（11 个）
