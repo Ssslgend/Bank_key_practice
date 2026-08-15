@@ -240,7 +240,8 @@
     examScore: 0,
     examMaxScore: 0,
     examResults: [],
-    summaryShown: false
+    summaryShown: false,
+    examSubmitRequested: false
   };
 
   var EXAM_TOTAL_SECONDS = 20 * 60;
@@ -277,6 +278,7 @@
     state.examMaxScore = 0;
     state.examResults = [];
     state.summaryShown = false;
+    state.examSubmitRequested = false;
     renderExamTimer();
     state.examTimerId = setInterval(tickExamCountdown, 1000);
   }
@@ -342,6 +344,7 @@
     });
     document.getElementById('nextBtn').addEventListener('click', nextQuestion);
     document.getElementById('reviewBtn').addEventListener('click', startWrongReview);
+    document.getElementById('examSubmitBtn').addEventListener('click', submitExam);
 
     document.getElementById('codeInput').addEventListener('input', function() {
       this.value = this.value.replace(/[^0-9]/g, '').slice(0, 5);
@@ -367,15 +370,18 @@
     var timer = document.getElementById('sessionTimer');
     var timerLabel = document.querySelector('.timer-label');
     var timerCaption = document.querySelector('.timer-caption');
+    var examSubmitBtn = document.getElementById('examSubmitBtn');
     if (mode === 'exam') {
       startExamCountdown();
       if (timerLabel) timerLabel.textContent = '考核剩余时间';
       if (timerCaption) timerCaption.textContent = '限时 20 分钟 · 共 80 题';
+      if (examSubmitBtn) examSubmitBtn.classList.remove('hidden');
     } else {
       stopExamCountdown();
       if (timer) timer.classList.remove('exam-warning');
       if (timerLabel) timerLabel.textContent = '系统练习时间';
       if (timerCaption) timerCaption.textContent = '进入系统后持续计时';
+      if (examSubmitBtn) examSubmitBtn.classList.add('hidden');
       updateSessionTimer();
     }
 
@@ -954,7 +960,7 @@
     if (state.practiceMode === 'exam') {
       // exam mode: keep answering, results are summarised at the end
       state.examResults.push(record);
-      if (state.examTimeLeft <= 0 || state.queueIndex >= state.questionQueue.length) {
+      if (state.examSubmitRequested || state.examTimeLeft <= 0 || state.queueIndex >= state.questionQueue.length) {
         showExamSummary();
       } else {
         nextQuestion();
@@ -963,6 +969,16 @@
     }
 
     showResult(record, results);
+  }
+
+  function submitExam() {
+    if (state.practiceMode !== 'exam') return;
+    state.examSubmitRequested = true;
+    if (state.isRunning) {
+      submitEntry(); // submits the in-progress question, then shows the summary
+    } else {
+      showExamSummary();
+    }
   }
 
   function showExamSummary() {

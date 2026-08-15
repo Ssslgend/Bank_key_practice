@@ -185,6 +185,17 @@ test('unified workbench completes the intended answer flow', async () => {
     await selectControl.press('Enter'); // confirm and advance
     assert.equal(await page.evaluate(() => document.activeElement?.dataset?.field), String(selectFieldIndex + 1));
 
+    // timed exam: the submit button ends the exam early and shows the summary
+    await page.getByRole('button', { name: '限时考核' }).click();
+    assert.equal(await page.locator('#examSubmitBtn').isVisible(), true);
+    assert.match(await page.locator('#sessionTimer').innerText(), /^\d{2}:\d{2}:\d{2}$/);
+    await page.locator('#examSubmitBtn').click();
+    assert.equal(await page.locator('#resultScreen').isVisible(), true);
+    assert.match(await page.locator('#resultSummary').innerText(), /总得分/);
+    await page.locator('#nextBtn').click();
+    assert.equal(await page.locator('#practiceWorkbench').isVisible(), true);
+    assert.equal(await page.locator('#examSubmitBtn').isVisible(), false);
+
     assert.deepEqual(
       { consoleErrors, failedResponses, failedRequests },
       { consoleErrors: [], failedResponses: [], failedRequests: [] }

@@ -764,3 +764,26 @@ select {
   0%, 100% { opacity: 1; }
   50% { opacity: .35; }
 }
+
+.exam-submit-btn {
+  margin-top: 14px;
+  width: 100%;
+  padding: 9px 12px;
+  color: #ffd9dd;
+  border: 1px solid rgba(255, 107, 120, .45);
+  border-radius: var(--radius);
+  background: rgba(255, 107, 120, .10);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .18s, border-color .18s, transform .18s;
+}
+
+.exam-submit-btn:hover {
+  background: rgba(255, 107, 120, .20);
+  border-color: var(--danger);
+}
+
+.exam-submit-btn:active {
+  transform: scale(.97);
+}
