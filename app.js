@@ -234,8 +234,15 @@
     queueIndex: 0,
     sessionStartTime: null,
     timerId: null,
-    codeUnlocked: false
+    codeUnlocked: false,
+    examTimerId: null,
+    examTimeLeft: 0,
+    examScore: 0,
+    examMaxScore: 0
   };
+
+  var EXAM_TOTAL_SECONDS = 20 * 60;
+  var EXAM_QUESTION_LIMIT = 80;
 
   function init() {
     bindEvents();
@@ -256,8 +263,39 @@
   function updateSessionTimer() {
     var timer = document.getElementById('sessionTimer');
     if (!timer || state.sessionStartTime === null) return;
+    if (state.practiceMode === 'exam') return; // exam countdown owns the display
     var elapsed = Math.floor((Date.now() - state.sessionStartTime) / 1000);
     timer.textContent = PracticeCore.formatElapsed(elapsed);
+  }
+
+  function startExamCountdown() {
+    stopExamCountdown();
+    state.examTimeLeft = EXAM_TOTAL_SECONDS;
+    state.examScore = 0;
+    state.examMaxScore = 0;
+    renderExamTimer();
+    state.examTimerId = setInterval(tickExamCountdown, 1000);
+  }
+
+  function tickExamCountdown() {
+    state.examTimeLeft--;
+    renderExamTimer();
+    if (state.examTimeLeft <= 0) {
+      stopExamCountdown();
+      if (state.isRunning) submitEntry();
+    }
+  }
+
+  function renderExamTimer() {
+    var timer = document.getElementById('sessionTimer');
+    if (!timer) return;
+    timer.textContent = PracticeCore.formatElapsed(Math.max(0, state.examTimeLeft));
+    timer.classList.toggle('exam-warning', state.examTimeLeft <= 60);
+  }
+
+  function stopExamCountdown() {
+    if (state.examTimerId !== null) clearInterval(state.examTimerId);
+    state.examTimerId = null;
   }
 
   function stopSessionTimer() {
@@ -310,23 +348,45 @@
       state.categoryFilter = categorySelect.value;
     }
 
+    var timer = document.getElementById('sessionTimer');
+    var timerLabel = document.querySelector('.timer-label');
+    var timerCaption = document.querySelector('.timer-caption');
+    if (mode === 'exam') {
+      startExamCountdown();
+      if (timerLabel) timerLabel.textContent = '考核剩余时间';
+      if (timerCaption) timerCaption.textContent = '限时 20 分钟 · 共 80 题';
+    } else {
+      stopExamCountdown();
+      if (timer) timer.classList.remove('exam-warning');
+      if (timerLabel) timerLabel.textContent = '系统练习时间';
+      if (timerCaption) timerCaption.textContent = '进入系统后持续计时';
+      updateSessionTimer();
+    }
+
     generateQueue();
     showCodeInputScreen();
   }
 
   function generateQueue() {
-    var wrongCodes = getWrongRecords().map(function(record) {
-      return record.businessCode;
-    });
-    state.questionQueue = PracticeCore.buildQuestionQueue(QUESTIONS, state.practiceMode, {
-      category: state.categoryFilter,
-      wrongCodes: wrongCodes
-    });
+    var options;
+    if (state.practiceMode === 'exam') {
+      options = { limit: EXAM_QUESTION_LIMIT };
+    } else {
+      var wrongCodes = getWrongRecords().map(function(record) {
+        return record.businessCode;
+      });
+      options = {
+        category: state.categoryFilter,
+        wrongCodes: wrongCodes
+      };
+    }
+    state.questionQueue = PracticeCore.buildQuestionQueue(QUESTIONS, state.practiceMode, options);
     state.queueIndex = 0;
   }
 
   function getNextQuestion() {
     if (state.queueIndex >= state.questionQueue.length) {
+      if (state.practiceMode === 'exam') return null; // exam ends, no regeneration
       generateQueue();
     }
     if (state.questionQueue.length === 0) return null;
@@ -354,12 +414,13 @@
     document.getElementById('codeFeedback').textContent = '';
 
     if (!state.currentQuestion) {
-      document.getElementById('businessName').textContent = '暂无可练习题目';
-      document.getElementById('businessDesc').textContent = '请切换练习模式后重试';
+      var isExamEnd = state.practiceMode === 'exam';
+      document.getElementById('businessName').textContent = isExamEnd ? '考核完成' : '暂无可练习题目';
+      document.getElementById('businessDesc').textContent = isExamEnd ? '本轮 80 题已全部答完' : '请切换练习模式后重试';
       document.getElementById('questionNumber').textContent = '-';
       document.getElementById('infoCategory').textContent = '-';
       document.getElementById('infoDifficulty').textContent = '-';
-      document.getElementById('codeFeedback').textContent = '当前模式暂无可练习题目';
+      document.getElementById('codeFeedback').textContent = isExamEnd ? '点击其他模式开始新的练习' : '当前模式暂无可练习题目';
       document.getElementById('referencePanel').replaceChildren();
       codeInput.disabled = true;
       return;
@@ -367,7 +428,11 @@
 
     codeInput.disabled = false;
 
-    document.getElementById('questionNumber').textContent = '第 ' + (state.queueIndex) + ' 题';
+    var numberText = '第 ' + (state.queueIndex) + ' 题';
+    if (state.practiceMode === 'exam') {
+      numberText = '第 ' + state.queueIndex + ' / ' + state.questionQueue.length + ' 题';
+    }
+    document.getElementById('questionNumber').textContent = numberText;
     document.getElementById('businessName').textContent = state.currentQuestion.businessName;
     document.getElementById('businessDesc').textContent = state.currentQuestion.description;
     document.getElementById('infoCategory').textContent = state.currentQuestion.category;
@@ -538,39 +603,49 @@
   }
 
   function handleFieldKeydown(e, el) {
+    var fieldIndex = parseInt(el.dataset.field, 10);
+
     if (e.key === 'Enter') {
       e.preventDefault();
-      var fieldIndex = parseInt(el.dataset.field);
-
-      if (el.tagName === 'SELECT') {
-        el.blur();
-      }
-
-      if (fieldIndex < state.currentQuestion.fields.length - 1) {
-        var nextField = document.querySelector('[data-field="' + (fieldIndex + 1) + '"]');
-        if (nextField) nextField.focus();
-      } else {
-        submitEntry();
-      }
+      submitEntry();
+      return;
     }
 
-    if (e.key === 'ArrowDown' && el.tagName === 'SELECT') {
+    if (e.key === 'Tab') {
       e.preventDefault();
-      var options = el.options;
-      var current = el.selectedIndex;
-      if (current < options.length - 1) {
-        el.selectedIndex = current + 1;
-      }
+      submitEntry();
+      nextQuestion();
+      return;
     }
 
-    if (e.key === 'ArrowUp' && el.tagName === 'SELECT') {
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
-      var options = el.options;
-      var current = el.selectedIndex;
-      if (current > 0) {
-        el.selectedIndex = current - 1;
-      }
+      moveToField(fieldIndex + 1);
+      return;
     }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      moveToField(fieldIndex - 1);
+      return;
+    }
+
+    if (e.key === 'ArrowLeft' && el.tagName === 'SELECT') {
+      e.preventDefault();
+      if (el.selectedIndex > 0) el.selectedIndex--;
+      return;
+    }
+
+    if (e.key === 'ArrowRight' && el.tagName === 'SELECT') {
+      e.preventDefault();
+      if (el.selectedIndex < el.options.length - 1) el.selectedIndex++;
+    }
+  }
+
+  function moveToField(index) {
+    if (!state.currentQuestion || index < 0 || index >= state.currentQuestion.fields.length) return;
+    var target = document.querySelector('[data-field="' + index + '"]');
+    if (target) target.focus();
   }
 
   function focusFirstField() {
@@ -756,6 +831,8 @@
     var fields = state.currentQuestion.fields;
     var results = [];
     var correctCount = 0;
+    var score = 0;
+    var maxScore = 0;
 
     for (var i = 0; i < fields.length; i++) {
       var field = fields[i];
@@ -771,12 +848,22 @@
       var isCorrect = userValue === field.value;
       if (isCorrect) correctCount++;
 
+      var fieldMax = PracticeCore.fieldScore(field);
+      maxScore += fieldMax;
+      if (isCorrect) score += fieldMax;
+
       results.push({
         name: field.name,
         userValue: userValue,
         correctValue: field.value,
-        isCorrect: isCorrect
+        isCorrect: isCorrect,
+        score: fieldMax
       });
+    }
+
+    if (state.practiceMode === 'exam') {
+      state.examScore += score;
+      state.examMaxScore += maxScore;
     }
 
     var record = {
@@ -791,6 +878,8 @@
       wrongFields: fields.length - correctCount,
       accuracy: fields.length > 0 ? Math.round(correctCount / fields.length * 100) : 0,
       durationSeconds: Math.round(elapsed),
+      score: score,
+      maxScore: maxScore,
       createdAt: formatTime(new Date())
     };
 
@@ -807,12 +896,20 @@
     document.getElementById('practiceWorkbench').classList.add('hidden');
     document.getElementById('resultScreen').classList.remove('hidden');
 
+    var examEnded = state.practiceMode === 'exam' &&
+      (state.examTimeLeft <= 0 || state.queueIndex >= state.questionQueue.length);
+    document.getElementById('nextBtn').textContent = examEnded ? '完成考核' : '下一题';
+
     var summary = document.getElementById('resultSummary');
     summary.replaceChildren();
+    appendSummaryItem(summary, record.score + '/' + record.maxScore + ' 分', '本题得分');
     appendSummaryItem(summary, record.durationSeconds + 's', '本题用时');
     appendSummaryItem(summary, record.correctFields + '/' + record.totalFields, '正确字段');
     appendSummaryItem(summary, record.accuracy + '%', '准确率');
     appendSummaryItem(summary, record.codeFirstTryCorrect ? '是' : '否', '代码一次正确');
+    if (state.practiceMode === 'exam') {
+      appendSummaryItem(summary, state.examScore + '/' + state.examMaxScore + ' 分', '累计得分');
+    }
 
     var resultFields = document.getElementById('resultFields');
     resultFields.replaceChildren();
@@ -835,7 +932,7 @@
 
       var status = document.createElement('div');
       status.className = 'result-field-status';
-      status.textContent = r.isCorrect ? '✅' : '❌';
+      status.textContent = r.isCorrect ? ('✅ ' + r.score + ' 分') : '❌';
 
       row.appendChild(name);
       row.appendChild(user);
@@ -865,6 +962,13 @@
   }
 
   function nextQuestion() {
+    var examEnded = state.practiceMode === 'exam' &&
+      (state.examTimeLeft <= 0 || state.queueIndex >= state.questionQueue.length);
+    if (examEnded) {
+      stopExamCountdown();
+      setPracticeMode('random');
+      return;
+    }
     showCodeInputScreen();
   }
 

@@ -6,7 +6,8 @@ const {
   formatElapsed,
   buildQuestionQueue,
   evaluateCodeAttempt,
-  resolveReferenceKey
+  resolveReferenceKey,
+  fieldScore
 } = require('../practice-core');
 
 const questions = [
@@ -72,4 +73,26 @@ test('reference matching prefers explicit key and otherwise matches the field va
 test('explicit reference key resolves duplicate values deterministically', () => {
   const reference = { currentType: '一类户', newType: '一类户' };
   assert.equal(resolveReferenceKey({ referenceKey: 'newType', value: '一类户' }, reference), 'newType');
+});
+
+test('exam mode shuffles the source and caps the queue at the limit', () => {
+  const big = Array.from({ length: 200 }, (_, i) => ({ businessCode: String(10000 + i) }));
+  const queue = buildQuestionQueue(big, 'exam', { limit: 80, randomFn: () => 0.1 });
+  assert.equal(queue.length, 80);
+  for (const question of big) assert.ok(queue.includes(question), `missing ${question.businessCode}`);
+});
+
+test('exam mode defaults to 80 questions when no limit is given', () => {
+  const big = Array.from({ length: 120 }, (_, i) => ({ businessCode: String(10000 + i) }));
+  const queue = buildQuestionQueue(big, 'exam', { randomFn: () => 0.5 });
+  assert.equal(queue.length, 80);
+});
+
+test('field score rises with input digit length', () => {
+  assert.equal(fieldScore({ type: 'text', value: '12345' }), 1);
+  assert.equal(fieldScore({ type: 'text', value: '12345678' }), 2);
+  assert.equal(fieldScore({ type: 'text', value: '12345678901234' }), 3);
+  assert.equal(fieldScore({ type: 'text', value: '6222020200112233445' }), 4);
+  assert.equal(fieldScore({ type: 'select', value: '人民币', options: [] }), 1);
+  assert.equal(fieldScore(null), 0);
 });

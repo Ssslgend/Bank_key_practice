@@ -128,6 +128,37 @@ test('unified workbench completes the intended answer flow', async () => {
       if (questionIndex < questions.length - 1) await page.locator('#nextBtn').click();
     }
 
+    // keyboard shortcuts: Enter submits the current question
+    await page.locator('#nextBtn').click(); // from the last result, queue regenerates to B001
+    const first = questions[0];
+    await page.locator('#codeInput').fill(first.businessCode);
+    await page.locator('#codeInput').press('Enter');
+    await page.locator('[data-field="0"]').fill(first.fields[0].value);
+    await page.locator('[data-field="0"]').press('Enter');
+    assert.equal(await page.locator('#resultScreen').isVisible(), true);
+    assert.match(await page.locator('#resultSummary').innerText(), /100%/);
+
+    // arrow keys move between fields on the next question; Tab submits and advances
+    await page.locator('#nextBtn').click();
+    const second = questions[1];
+    await page.locator('#codeInput').fill(second.businessCode);
+    await page.locator('#codeInput').press('Enter');
+    if (second.fields.length > 1) {
+      await page.locator('[data-field="0"]').focus();
+      await page.locator('[data-field="0"]').press('ArrowDown');
+      assert.equal(await page.evaluate(() => document.activeElement?.dataset?.field), '1');
+      await page.locator('[data-field="1"]').press('ArrowUp');
+      assert.equal(await page.evaluate(() => document.activeElement?.dataset?.field), '0');
+      for (let i = 0; i < second.fields.length; i += 1) {
+        const control = page.locator(`[data-field="${i}"]`);
+        if (second.fields[i].type === 'select') await control.selectOption(second.fields[i].value);
+        else await control.fill(second.fields[i].value);
+      }
+      await page.locator('[data-field="0"]').press('Tab');
+      assert.equal(await page.locator('#practiceWorkbench').isVisible(), true);
+      assert.equal(await page.locator('#resultScreen').isVisible(), false);
+    }
+
     assert.deepEqual(
       { consoleErrors, failedResponses, failedRequests },
       { consoleErrors: [], failedResponses: [], failedRequests: [] }

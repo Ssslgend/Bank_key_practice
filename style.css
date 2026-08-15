@@ -744,3 +744,18 @@ select {
   .result-actions { flex-direction: column; }
   .action-btn { width: 100%; }
 }
+
+/* 限时考核 */
+.practice-mode-selector {
+  flex-wrap: wrap;
+}
+
+#sessionTimer.exam-warning {
+  color: var(--danger);
+  animation: exam-blink 1s ease-in-out infinite;
+}
+
+@keyframes exam-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}

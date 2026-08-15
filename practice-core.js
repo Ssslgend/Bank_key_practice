@@ -53,7 +53,22 @@
       return wrongQueue.length > 0 ? wrongQueue : shuffle(source, settings.randomFn);
     }
 
+    if (mode === 'exam') {
+      return shuffle(source, settings.randomFn).slice(0, settings.limit || 80);
+    }
+
     return shuffle(source, settings.randomFn);
+  }
+
+  function fieldScore(field) {
+    if (!field) return 0;
+    if (field.type === 'select') return 1;
+    var value = String(field.value == null ? '' : field.value);
+    var length = value.length;
+    if (length <= 6) return 1;
+    if (length <= 12) return 2;
+    if (length <= 18) return 3;
+    return 4;
   }
 
   function evaluateCodeAttempt(input, correctCode, wrongCount) {
@@ -101,6 +116,7 @@
     formatElapsed: formatElapsed,
     buildQuestionQueue: buildQuestionQueue,
     evaluateCodeAttempt: evaluateCodeAttempt,
-    resolveReferenceKey: resolveReferenceKey
+    resolveReferenceKey: resolveReferenceKey,
+    fieldScore: fieldScore
   };
 });
