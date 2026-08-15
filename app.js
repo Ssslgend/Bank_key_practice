@@ -395,6 +395,8 @@
       codeInput.classList.add('error');
       document.getElementById('codeFeedback').textContent =
         '代码错误，正确业务代码：' + state.currentQuestion.businessCode;
+      codeInput.value = '';
+      codeInput.focus();
       return;
     }
 
