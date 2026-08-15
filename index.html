@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>银行小键盘业务练习系统</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
@@ -15,13 +16,13 @@
         <h1 class="logo-text">银行小键盘业务练习</h1>
       </div>
       <div class="header-right">
-        <div class="practice-mode-selector">
-          <button class="mode-btn active" data-practice="random">随机练习</button>
-          <button class="mode-btn" data-practice="sequential">顺序练习</button>
-          <button class="mode-btn" data-practice="category">分类练习</button>
-          <button class="mode-btn" data-practice="wrong">错题复练</button>
+        <div class="practice-mode-selector" aria-label="练习模式">
+          <button type="button" class="mode-btn active" data-practice="random">随机练习</button>
+          <button type="button" class="mode-btn" data-practice="sequential">顺序练习</button>
+          <button type="button" class="mode-btn" data-practice="category">分类练习</button>
+          <button type="button" class="mode-btn" data-practice="wrong">错题复练</button>
         </div>
-        <select class="category-select" id="categorySelect" style="display:none">
+        <select class="category-select" id="categorySelect" aria-label="业务分类" hidden>
           <option value="查询类业务">查询类业务</option>
           <option value="存取款业务">存取款业务</option>
           <option value="转账汇款业务">转账汇款业务</option>
@@ -32,86 +33,61 @@
       </div>
     </header>
 
-    <div class="main-content">
-      <!-- 业务代码输入界面 -->
-      <div class="code-input-screen" id="codeInputScreen">
-        <div class="screen-left">
-          <div class="question-info">
-            <div class="question-number" id="questionNumber">第 1 题</div>
-            <div class="business-name" id="businessName">请输入业务代码</div>
-            <div class="business-desc" id="businessDesc">输入五位业务代码后按 Enter 确认</div>
+    <main class="main-content">
+      <section class="practice-workbench" id="practiceWorkbench">
+        <div class="code-bar">
+          <div class="code-bar-copy">
+            <span class="code-label">业务代码</span>
+            <strong class="business-name" id="businessName">业务名称</strong>
+            <span class="business-desc" id="businessDesc">业务说明</span>
           </div>
-          <div class="code-input-area">
-            <div class="code-label">业务代码</div>
-            <div class="code-input-wrapper">
-              <input type="text" id="codeInput" class="code-input" maxlength="5" placeholder="输入5位数字" autocomplete="off">
-              <div class="code-hint">按 Enter 确认</div>
-            </div>
+          <div class="code-input-wrapper">
+            <input type="text" id="codeInput" class="code-input" maxlength="5"
+              inputmode="numeric" placeholder="输入5位数字" autocomplete="off"
+              aria-label="业务代码">
+            <span class="code-hint">按 Enter 确认</span>
           </div>
-          <div class="error-card hidden" id="errorCard">
-            <div class="error-header">
-              <span class="error-icon">❌</span>
-              <span>代码错误</span>
-            </div>
-            <div class="error-content">
-              <div class="error-item">
-                <span class="error-label">你输入的代码</span>
-                <span class="error-value" id="errorCode">-</span>
-              </div>
-              <div class="error-item">
-                <span class="error-label">正确业务代码</span>
-                <span class="error-value correct" id="correctCode">-</span>
-              </div>
-              <div class="error-hint">请重新输入正确代码继续</div>
-            </div>
-          </div>
+          <div class="code-feedback" id="codeFeedback" aria-live="polite"></div>
         </div>
-        <div class="screen-right">
-          <div class="info-card">
-            <div class="info-header">
-              <span class="info-icon">📋</span>
-              <span>业务信息</span>
-            </div>
-            <div class="info-content">
-              <div class="info-item">
-                <span class="info-label">分类</span>
-                <span class="info-value" id="infoCategory">-</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">难度</span>
-                <span class="info-value" id="infoDifficulty">-</span>
-              </div>
-            </div>
-          </div>
-          <div class="reference-preview" id="referencePreview">
-            <div class="ref-preview-header">
-              <span class="ref-preview-icon">📖</span>
-              <span>参考资料预览</span>
-            </div>
-            <div class="ref-preview-content" id="referencePreviewContent"></div>
-          </div>
-        </div>
-      </div>
 
-      <!-- 业务录入界面 -->
-      <div class="entry-screen hidden" id="entryScreen">
-        <div class="entry-left">
-          <div class="entry-header">
-            <div class="entry-title" id="entryTitle">业务录入</div>
-            <div class="entry-subtitle" id="entrySubtitle">请根据右侧资料填写以下字段</div>
-          </div>
-          <div class="entry-form" id="entryForm"></div>
-          <div class="entry-actions">
-            <button class="submit-btn" id="submitBtn">提交 (Enter)</button>
-          </div>
-        </div>
-        <div class="entry-right">
-          <div class="reference-panel" id="referencePanel"></div>
-        </div>
-      </div>
+        <div class="workbench-grid">
+          <section class="business-workspace" aria-label="业务操作区">
+            <div class="workspace-meta">
+              <span class="question-number" id="questionNumber">第 1 题</span>
+              <span class="meta-chip" id="infoCategory">-</span>
+              <span class="meta-chip" id="infoDifficulty">-</span>
+            </div>
 
-      <!-- 结果界面 -->
-      <div class="result-screen hidden" id="resultScreen">
+            <div class="business-lock" id="businessLock">
+              <span class="lock-icon" aria-hidden="true">⌨️</span>
+              <strong>业务操作区尚未解锁</strong>
+              <span>请输入正确的业务代码进入对应业务界面</span>
+            </div>
+
+            <div class="entry-workspace hidden" id="entryWorkspace">
+              <div class="entry-header">
+                <div class="entry-title" id="entryTitle">业务录入</div>
+                <div class="entry-subtitle" id="entrySubtitle">请根据右侧资料填写以下字段</div>
+              </div>
+              <div class="entry-form" id="entryForm"></div>
+              <div class="entry-actions">
+                <button type="button" class="submit-btn" id="submitBtn">提交（Enter）</button>
+              </div>
+            </div>
+          </section>
+
+          <aside class="answer-sidebar">
+            <section class="timer-card" aria-label="系统练习时间">
+              <span class="timer-label">系统练习时间</span>
+              <strong id="sessionTimer">00:00:00</strong>
+              <span class="timer-caption">进入系统后持续计时</span>
+            </section>
+            <section class="reference-panel" id="referencePanel" aria-label="当前业务资料"></section>
+          </aside>
+        </div>
+      </section>
+
+      <section class="result-screen hidden" id="resultScreen">
         <div class="result-card">
           <div class="result-header">
             <h2>练习结果</h2>
@@ -119,60 +95,62 @@
           </div>
           <div class="result-fields" id="resultFields"></div>
           <div class="result-actions">
-            <button class="action-btn primary" id="nextBtn">下一题</button>
-            <button class="action-btn secondary" id="reviewBtn">查看错题</button>
+            <button type="button" class="action-btn primary" id="nextBtn">下一题</button>
+            <button type="button" class="action-btn secondary" id="reviewBtn">错题复练</button>
           </div>
         </div>
-      </div>
 
-      <!-- 统计面板 -->
-      <div class="stats-panel" id="statsPanel">
-        <div class="stats-card">
-          <div class="stats-header">
-            <span class="stats-icon">📊</span>
-            <span>练习统计</span>
-          </div>
-          <div class="stats-content">
-            <div class="stat-item">
-              <span class="stat-label">总练习次数</span>
-              <span class="stat-value" id="statTotal">0</span>
+        <section class="stats-panel" id="statsPanel" aria-label="练习统计">
+          <div class="stats-card">
+            <div class="stats-header">
+              <span class="stats-icon">📊</span>
+              <span>练习统计</span>
             </div>
-            <div class="stat-item">
-              <span class="stat-label">代码一次正确率</span>
-              <span class="stat-value" id="statCodeAccuracy">0%</span>
+            <div class="stats-content">
+              <div class="stat-item">
+                <span class="stat-label">总练习次数</span>
+                <span class="stat-value" id="statTotal">0</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">代码一次正确率</span>
+                <span class="stat-value" id="statCodeAccuracy">0%</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">字段准确率</span>
+                <span class="stat-value" id="statFieldAccuracy">0%</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">平均用时</span>
+                <span class="stat-value" id="statAvgTime">0s</span>
+              </div>
             </div>
-            <div class="stat-item">
-              <span class="stat-label">字段准确率</span>
-              <span class="stat-value" id="statFieldAccuracy">0%</span>
+          </div>
+
+          <div class="stats-card">
+            <div class="stats-header">
+              <span class="stats-icon">🏆</span>
+              <span>最近记录</span>
             </div>
-            <div class="stat-item">
-              <span class="stat-label">平均用时</span>
-              <span class="stat-value" id="statAvgTime">0s</span>
+            <div class="recent-list" id="recentList">
+              <div class="empty-state">暂无记录</div>
             </div>
           </div>
-        </div>
-        <div class="stats-card">
-          <div class="stats-header">
-            <span class="stats-icon">🏆</span>
-            <span>最近记录</span>
+
+          <div class="stats-card">
+            <div class="stats-header">
+              <span class="stats-icon">❌</span>
+              <span>常错业务</span>
+            </div>
+            <div class="wrong-list" id="wrongList">
+              <div class="empty-state">暂无错题</div>
+            </div>
           </div>
-          <div class="recent-list" id="recentList">
-            <div class="empty-state">暂无记录</div>
-          </div>
-        </div>
-        <div class="stats-card">
-          <div class="stats-header">
-            <span class="stats-icon">❌</span>
-            <span>常错业务</span>
-          </div>
-          <div class="wrong-list" id="wrongList">
-            <div class="empty-state">暂无错题</div>
-          </div>
-        </div>
-      </div>
-    </div>
+        </section>
+      </section>
+    </main>
   </div>
 
+  <script src="practice-core.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
