@@ -535,6 +535,14 @@
       inputs[k].addEventListener('focus', function() {
         highlightReferenceForField(parseInt(this.dataset.field, 10));
       });
+      if (inputs[k].classList.contains('form-select')) {
+        inputs[k].addEventListener('blur', function() {
+          if (this.dataset.selecting === '1') {
+            delete this.dataset.selecting;
+            this.classList.remove('selecting');
+          }
+        });
+      }
       if (inputs[k].classList.contains('form-input')) {
         inputs[k].addEventListener('input', function() {
           applyInputFilter(this);
@@ -622,15 +630,36 @@
     var fieldIndex = parseInt(el.dataset.field, 10);
 
     if (e.key === 'Enter') {
-      // Enter is a confirm key: move to the next field, or to the submit button
-      // on the last field. Only pressing Enter while the submit button is
-      // focused submits the question.
       e.preventDefault();
+      if (el.tagName === 'SELECT') {
+        // First Enter opens the dropdown (selection mode); the second Enter
+        // confirms the choice and moves on like a regular field.
+        if (el.dataset.selecting === '1') {
+          delete el.dataset.selecting;
+          el.classList.remove('selecting');
+          if (fieldIndex < state.currentQuestion.fields.length - 1) {
+            moveToField(fieldIndex + 1);
+          } else {
+            var submit = document.getElementById('submitBtn');
+            if (submit) submit.focus();
+          }
+        } else {
+          el.dataset.selecting = '1';
+          el.classList.add('selecting');
+          if (typeof el.showPicker === 'function') {
+            try { el.showPicker(); } catch (err) {}
+          }
+        }
+        return;
+      }
+      // Enter is a confirm key for text fields: move to the next field, or to
+      // the submit button on the last field. Only pressing Enter while the
+      // submit button is focused submits the question.
       if (fieldIndex < state.currentQuestion.fields.length - 1) {
         moveToField(fieldIndex + 1);
       } else {
-        var submit = document.getElementById('submitBtn');
-        if (submit) submit.focus();
+        var submitText = document.getElementById('submitBtn');
+        if (submitText) submitText.focus();
       }
       return;
     }
@@ -643,25 +672,28 @@
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
+      if (el.tagName === 'SELECT') {
+        if (el.selectedIndex < el.options.length - 1) el.selectedIndex++;
+        return;
+      }
       moveToField(fieldIndex + 1);
       return;
     }
 
     if (e.key === 'ArrowUp') {
       e.preventDefault();
+      if (el.tagName === 'SELECT') {
+        if (el.selectedIndex > 0) el.selectedIndex--;
+        return;
+      }
       moveToField(fieldIndex - 1);
       return;
     }
 
-    if (e.key === 'ArrowLeft' && el.tagName === 'SELECT') {
+    if (e.key === 'Escape' && el.tagName === 'SELECT' && el.dataset.selecting === '1') {
       e.preventDefault();
-      if (el.selectedIndex > 0) el.selectedIndex--;
-      return;
-    }
-
-    if (e.key === 'ArrowRight' && el.tagName === 'SELECT') {
-      e.preventDefault();
-      if (el.selectedIndex < el.options.length - 1) el.selectedIndex++;
+      delete el.dataset.selecting;
+      el.classList.remove('selecting');
     }
   }
 

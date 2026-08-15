@@ -161,6 +161,30 @@ test('unified workbench completes the intended answer flow', async () => {
       assert.equal(await page.locator('#resultScreen').isVisible(), false);
     }
 
+    // select dropdowns: Enter enters selection, ArrowDown picks an option,
+    // Enter again confirms and moves to the next field
+    await page.evaluate(() => { HTMLSelectElement.prototype.showPicker = function() {}; });
+    const selectQuestionIndex = questions.findIndex(q => q.fields.some(f => f.type === 'select'));
+    for (let i = 2; i < selectQuestionIndex; i += 1) {
+      const q = questions[i];
+      await page.locator('#codeInput').fill(q.businessCode);
+      await page.locator('#codeInput').press('Enter');
+      await page.locator('[data-field="0"]').press('Tab');
+    }
+    const selectQuestion = questions[selectQuestionIndex];
+    await page.locator('#codeInput').fill(selectQuestion.businessCode);
+    await page.locator('#codeInput').press('Enter');
+    const selectFieldIndex = selectQuestion.fields.findIndex(f => f.type === 'select');
+    const selectControl = page.locator(`[data-field="${selectFieldIndex}"]`);
+    await selectControl.focus();
+    await selectControl.press('Enter'); // enter selection mode
+    const before = await selectControl.inputValue();
+    await selectControl.press('ArrowDown');
+    const after = await selectControl.inputValue();
+    assert.notEqual(after, before, 'ArrowDown should pick the next option');
+    await selectControl.press('Enter'); // confirm and advance
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset?.field), String(selectFieldIndex + 1));
+
     assert.deepEqual(
       { consoleErrors, failedResponses, failedRequests },
       { consoleErrors: [], failedResponses: [], failedRequests: [] }

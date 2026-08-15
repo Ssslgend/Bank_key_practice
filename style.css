@@ -383,6 +383,11 @@ select {
   box-shadow: 0 0 0 3px rgba(77, 163, 255, .12);
 }
 
+.form-select.selecting {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(122, 104, 246, .25);
+}
+
 .form-select option {
   color: var(--text);
   background: var(--bg-elevated);
