@@ -21,3 +21,7 @@ package-lock.json
 
 # Tool state
 .superpowers/
+
+# One-off temp scripts (e.g. .tmp-validate.js)
+.tmp-*.js
+*.tmp
