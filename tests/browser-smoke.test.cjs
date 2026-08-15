@@ -128,13 +128,15 @@ test('unified workbench completes the intended answer flow', async () => {
       if (questionIndex < questions.length - 1) await page.locator('#nextBtn').click();
     }
 
-    // keyboard shortcuts: Enter submits the current question
+    // Enter is a confirm key: moves focus to the submit button, pressing Enter there submits
     await page.locator('#nextBtn').click(); // from the last result, queue regenerates to B001
     const first = questions[0];
     await page.locator('#codeInput').fill(first.businessCode);
     await page.locator('#codeInput').press('Enter');
     await page.locator('[data-field="0"]').fill(first.fields[0].value);
     await page.locator('[data-field="0"]').press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'submitBtn');
+    await page.locator('#submitBtn').press('Enter');
     assert.equal(await page.locator('#resultScreen').isVisible(), true);
     assert.match(await page.locator('#resultSummary').innerText(), /100%/);
 
