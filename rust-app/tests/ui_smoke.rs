@@ -110,3 +110,77 @@ fn exam_defaults_and_ui() {
     h.get_by_label("考核剩余时间");
     h.get_by_label("提交本次练习");
 }
+
+/// 焦点验证①：答错后输入框清空并重新聚焦。
+/// 若未清空，接着输入的正确代码会拼在错误代码后（超 5 位被截断），无法解锁。
+#[test]
+fn wrong_code_clears_and_refocuses() {
+    let mut h = harness();
+    step(&mut h);
+    h.get_by_label("顺序练习").click();
+    step(&mut h);
+
+    // 输入错误代码
+    type_text(&mut h, "99999");
+    h.key_press(egui::Key::Enter);
+    step(&mut h);
+    assert!(!h.state().is_code_unlocked(), "错误代码不应解锁");
+
+    // 焦点应在代码输入框（且已清空），直接输入正确代码即可解锁
+    type_text(&mut h, &QUESTIONS[0].business_code);
+    h.key_press(egui::Key::Enter);
+    step(&mut h);
+    assert!(
+        h.state().is_code_unlocked(),
+        "答错清空+回焦后输入正确代码应解锁（若失败说明未清空或未回焦）"
+    );
+}
+
+/// 焦点验证②：Tab 提交本题并跳下一题，下一题代码输入框自动聚焦。
+#[test]
+fn tab_submits_and_refocuses() {
+    let mut h = harness();
+    step(&mut h);
+    h.get_by_label("顺序练习").click();
+    step(&mut h);
+
+    let q0 = &QUESTIONS[0];
+    type_text(&mut h, &q0.business_code);
+    h.key_press(egui::Key::Enter);
+    step(&mut h);
+    for field in &q0.fields {
+        type_text(&mut h, &field.value);
+        h.key_press(egui::Key::Enter);
+        step(&mut h);
+    }
+
+    // Tab：提交本题并跳到下一题
+    h.key_press(egui::Key::Tab);
+    step(&mut h);
+
+    // 下一题（B002）代码输入框应已聚焦，直接输入其代码即可解锁
+    let q1 = &QUESTIONS[1];
+    type_text(&mut h, &q1.business_code);
+    h.key_press(egui::Key::Enter);
+    step(&mut h);
+    assert!(
+        h.state().is_code_unlocked(),
+        "Tab 后应进入下一题且代码输入框自动聚焦"
+    );
+}
+
+/// 焦点验证③：模式切换后代码输入框自动聚焦。
+#[test]
+fn mode_switch_refocuses() {
+    let mut h = harness();
+    step(&mut h);
+    h.get_by_label("分类练习").click();
+    step(&mut h);
+
+    // 分类模式第一题（查询类 B001）代码输入框聚焦，直接输入代码可解锁
+    let q0 = &QUESTIONS[0];
+    type_text(&mut h, &q0.business_code);
+    h.key_press(egui::Key::Enter);
+    step(&mut h);
+    assert!(h.state().is_code_unlocked(), "切换模式后代码输入框应自动聚焦");
+}
