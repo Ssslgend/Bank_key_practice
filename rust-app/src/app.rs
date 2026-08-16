@@ -576,10 +576,12 @@ impl BankApp {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let (label, text) = if self.mode == Mode::Exam && !self.summary_shown {
                     let left = self.exam_time_left();
-                    (
-                        "考核剩余时间".to_string(),
-                        RichText::new(core::format_elapsed(left)).monospace().size(20.0),
-                    )
+                    // 最后 60 秒红色警示（对应前端 exam-warning）
+                    let mut rt = RichText::new(core::format_elapsed(left)).monospace().size(20.0);
+                    if left <= 60 {
+                        rt = rt.color(Color32::from_rgb(255, 107, 120));
+                    }
+                    ("考核剩余时间".to_string(), rt)
                 } else {
                     let elapsed = self.session_start.elapsed().as_secs();
                     (
