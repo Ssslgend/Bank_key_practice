@@ -185,10 +185,14 @@ test('unified workbench completes the intended answer flow', async () => {
     await selectControl.press('Enter'); // confirm and advance
     assert.equal(await page.evaluate(() => document.activeElement?.dataset?.field), String(selectFieldIndex + 1));
 
-    // timed exam: the submit button ends the exam early and shows the summary
+    // timed exam: duration selector, submit button ends the exam early
     await page.getByRole('button', { name: '限时考核' }).click();
     assert.equal(await page.locator('#examSubmitBtn').isVisible(), true);
+    assert.equal(await page.locator('#examTimeSelect').isVisible(), true);
     assert.match(await page.locator('#sessionTimer').innerText(), /^\d{2}:\d{2}:\d{2}$/);
+    await page.locator('#examTimeSelect').selectOption('3');
+    assert.match(await page.locator('#sessionTimer').innerText(), /^00:03:/);
+    assert.match(await page.locator('.timer-caption').innerText(), /3 分钟/);
     await page.locator('#examSubmitBtn').click();
     assert.equal(await page.locator('#resultScreen').isVisible(), true);
     assert.match(await page.locator('#resultSummary').innerText(), /总得分/);

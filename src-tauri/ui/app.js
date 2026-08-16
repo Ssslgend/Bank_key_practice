@@ -288,6 +288,7 @@
     codeUnlocked: false,
     examTimerId: null,
     examTimeLeft: 0,
+    examMinutes: 20,
     examScore: 0,
     examMaxScore: 0,
     examResults: [],
@@ -295,7 +296,6 @@
     examSubmitRequested: false
   };
 
-  var EXAM_TOTAL_SECONDS = 20 * 60;
   var EXAM_QUESTION_LIMIT = 80;
 
   function init() {
@@ -324,7 +324,7 @@
 
   function startExamCountdown() {
     stopExamCountdown();
-    state.examTimeLeft = EXAM_TOTAL_SECONDS;
+    state.examTimeLeft = state.examMinutes * 60;
     state.examScore = 0;
     state.examMaxScore = 0;
     state.examResults = [];
@@ -350,6 +350,11 @@
     timer.classList.toggle('exam-warning', state.examTimeLeft <= 60);
   }
 
+  function updateExamCaption() {
+    var caption = document.querySelector('.timer-caption');
+    if (caption) caption.textContent = '限时 ' + state.examMinutes + ' 分钟 · 共 80 题';
+  }
+
   function stopExamCountdown() {
     if (state.examTimerId !== null) clearInterval(state.examTimerId);
     state.examTimerId = null;
@@ -372,6 +377,16 @@
       state.categoryFilter = this.value;
       generateQueue();
       showCodeInputScreen();
+    });
+
+    document.getElementById('examTimeSelect').addEventListener('change', function() {
+      state.examMinutes = parseInt(this.value, 10) || 20;
+      updateExamCaption();
+      if (state.practiceMode === 'exam') {
+        // restart the countdown with the newly selected duration
+        state.examTimeLeft = state.examMinutes * 60;
+        renderExamTimer();
+      }
     });
 
     document.getElementById('codeInput').addEventListener('keydown', function(e) {
@@ -422,17 +437,21 @@
     var timerLabel = document.querySelector('.timer-label');
     var timerCaption = document.querySelector('.timer-caption');
     var examSubmitBtn = document.getElementById('examSubmitBtn');
+    var examTimeSelect = document.getElementById('examTimeSelect');
     if (mode === 'exam') {
+      state.examMinutes = parseInt(examTimeSelect && examTimeSelect.value, 10) || state.examMinutes;
       startExamCountdown();
       if (timerLabel) timerLabel.textContent = '考核剩余时间';
-      if (timerCaption) timerCaption.textContent = '限时 20 分钟 · 共 80 题';
+      updateExamCaption();
       if (examSubmitBtn) examSubmitBtn.classList.remove('hidden');
+      if (examTimeSelect) examTimeSelect.hidden = false;
     } else {
       stopExamCountdown();
       if (timer) timer.classList.remove('exam-warning');
       if (timerLabel) timerLabel.textContent = '系统练习时间';
       if (timerCaption) timerCaption.textContent = '进入系统后持续计时';
       if (examSubmitBtn) examSubmitBtn.classList.add('hidden');
+      if (examTimeSelect) examTimeSelect.hidden = true;
       updateSessionTimer();
     }
 
@@ -1069,7 +1088,7 @@
       totalFields += results[i].totalFields;
       correctFields += results[i].correctFields;
     }
-    var usedTime = EXAM_TOTAL_SECONDS - state.examTimeLeft;
+    var usedTime = state.examMinutes * 60 - state.examTimeLeft;
     appendSummaryItem(summary, state.examScore + '/' + state.examMaxScore + ' 分', '总得分');
     appendSummaryItem(summary, results.length + ' 题', '完成题数');
     appendSummaryItem(summary, correctQuestions + ' 题', '全对题数');
