@@ -1,11 +1,6 @@
 //! 银行小键盘业务练习系统 - Rust 原生版入口。
 
-mod app;
-mod bank;
-mod core;
-mod data;
-mod storage;
-
+use bank_numpad_rs::app::BankApp;
 use eframe::egui;
 
 /// 加载系统中文字体（微软雅黑等），egui 默认字体不含中文。
@@ -55,7 +50,7 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(|cc| {
             setup_fonts(&cc.egui_ctx);
-            Ok(Box::new(app::BankApp::new(cc)))
+            Ok(Box::new(BankApp::new(cc)))
         }),
     )
 }

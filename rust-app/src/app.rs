@@ -45,11 +45,11 @@ pub struct BankApp {
     code_error: bool,
     field_values: Vec<String>,
     question_started_at: Option<Instant>,
-    request_focus_on_first_field: bool,
     last_focused_field: usize,
-    pending_focus: Option<usize>,
-    pending_submit_focus: bool,
-    pending_code_focus: bool,
+    pending_focus: std::cell::Cell<Option<usize>>,
+    pending_submit_focus: std::cell::Cell<bool>,
+    pending_code_focus: std::cell::Cell<bool>,
+    request_focus_on_first_field: std::cell::Cell<bool>,
     // 计时
     session_start: Instant,
     exam_deadline: Option<Instant>,
@@ -96,11 +96,11 @@ impl BankApp {
             code_error: false,
             field_values: Vec::new(),
             question_started_at: None,
-            request_focus_on_first_field: false,
             last_focused_field: 0,
-            pending_focus: None,
-            pending_submit_focus: false,
-            pending_code_focus: false,
+            pending_focus: std::cell::Cell::new(None),
+            pending_submit_focus: std::cell::Cell::new(false),
+            pending_code_focus: std::cell::Cell::new(true), // 启动即聚焦代码输入框（对应前端 codeInput.focus()）
+            request_focus_on_first_field: std::cell::Cell::new(false),
             session_start: Instant::now(),
             exam_deadline: None,
             exam_started_at: None,
@@ -171,6 +171,7 @@ impl BankApp {
         self.field_values.clear();
         self.question_started_at = None;
         self.screen = Screen::Workbench;
+        self.pending_code_focus.set(true); // 每题开始自动聚焦代码输入框（对应前端 codeInput.focus()）
     }
 
     fn get_next_question(&mut self) -> Option<usize> {
@@ -215,14 +216,14 @@ impl BankApp {
             self.code_error = true;
             self.code_feedback = format!("代码错误，正确业务代码：{}", correct_code);
             self.code_input.clear();
-            self.pending_code_focus = true; // 答错清空后重新聚焦（对应前端）
+            self.pending_code_focus.set(true); // 答错清空后重新聚焦（对应前端）
             return;
         }
         self.code_unlocked = true;
         self.code_feedback = "代码正确，业务界面已解锁".to_string();
         self.field_values = vec![String::new(); field_count];
         self.question_started_at = Some(Instant::now());
-        self.request_focus_on_first_field = true;
+        self.request_focus_on_first_field.set(true);
     }
 
     // ---------- 输入过滤（对应前端 applyInputFilter） ----------
@@ -423,6 +424,32 @@ impl BankApp {
 
     // ---------- 统计 ----------
 
+    /// 测试/调试用的只读状态访问器。
+    #[allow(dead_code)]
+    pub fn is_code_unlocked(&self) -> bool {
+        self.code_unlocked
+    }
+
+    #[allow(dead_code)]
+    pub fn screen_is_result(&self) -> bool {
+        self.screen == Screen::Result
+    }
+
+    #[allow(dead_code)]
+    pub fn screen_is_summary(&self) -> bool {
+        self.screen == Screen::ExamSummary
+    }
+
+    #[allow(dead_code)]
+    pub fn exam_minutes_value(&self) -> u32 {
+        self.exam_minutes
+    }
+
+    #[allow(dead_code)]
+    pub fn current_mode(&self) -> Mode {
+        self.mode
+    }
+
     fn stats(&self) -> (usize, u32, u32, u64) {
         let total = self.records.len();
         let mut code_correct = 0usize;
@@ -476,21 +503,9 @@ impl eframe::App for BankApp {
             Screen::ExamSummary => self.ui_exam_summary(ui),
         });
 
-        // 帧末处理焦点请求
-        if self.request_focus_on_first_field {
-            self.request_focus_on_first_field = false;
-            if let Some(q) = self.current_question() {
-                if !q.fields.is_empty() {
-                    ctx.memory_mut(|m| m.request_focus(field_id(0)));
-                }
-            }
-        }
+        // 帧末处理焦点请求（render-time requests happen inside widgets）
         if let Some(i) = self.pending_focus.take() {
             ctx.memory_mut(|m| m.request_focus(field_id(i)));
-        }
-        if self.pending_code_focus {
-            self.pending_code_focus = false;
-            ctx.memory_mut(|m| m.request_focus(code_input_id()));
         }
 
         ctx.request_repaint_after(std::time::Duration::from_millis(250));
@@ -627,6 +642,10 @@ impl BankApp {
                             self.code_input = filtered;
                         }
                     }
+                    if self.pending_code_focus.get() {
+                        self.pending_code_focus.set(false);
+                        ui.ctx().memory_mut(|m| m.request_focus(resp.id));
+                    }
                     if resp.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                         self.check_code();
                     }
@@ -726,6 +745,14 @@ impl BankApp {
                                     }
                                 })
                                 .response;
+                                            if self.pending_focus.get() == Some(i) {
+                    self.pending_focus.set(None);
+                    ui.ctx().memory_mut(|m| m.request_focus(resp.id));
+                }
+                if self.request_focus_on_first_field.get() && i == 0 {
+                    self.request_focus_on_first_field.set(false);
+                    ui.ctx().memory_mut(|m| m.request_focus(resp.id));
+                }
                             if resp.has_focus() {
                                 self.last_focused_field = i;
                                 if ui.input(|inp| inp.key_pressed(Key::ArrowDown)) {
@@ -747,6 +774,14 @@ impl BankApp {
                                     .desired_width(200.0)
                                     .font(egui::TextStyle::Monospace),
                             );
+                                            if self.pending_focus.get() == Some(i) {
+                    self.pending_focus.set(None);
+                    ui.ctx().memory_mut(|m| m.request_focus(resp.id));
+                }
+                if self.request_focus_on_first_field.get() && i == 0 {
+                    self.request_focus_on_first_field.set(false);
+                    ui.ctx().memory_mut(|m| m.request_focus(resp.id));
+                }
                             if resp.changed() {
                                 let filtered = Self::filter_field_value(field, value);
                                 if filtered != *value {
@@ -779,15 +814,15 @@ impl BankApp {
                 [160.0, 34.0],
                 egui::Button::new(RichText::new("提交（Enter）").size(14.0)),
             );
-            if self.pending_submit_focus {
-                self.pending_submit_focus = false;
+            if self.pending_submit_focus.get() {
+                self.pending_submit_focus.set(false);
                 ui.ctx().memory_mut(|m| m.request_focus(submit.id));
             }
             if submit.has_focus() {
                 if ui.input(|inp| inp.key_pressed(Key::ArrowUp)) {
                     ui.input_mut(|inp| inp.consume_key(Modifiers::NONE, Key::ArrowUp));
                     if field_count > 0 {
-                        self.pending_focus = Some(field_count - 1);
+                        self.pending_focus.set(Some(field_count - 1));
                     }
                 }
             }
@@ -810,17 +845,18 @@ impl BankApp {
 
     fn enter_on_field(&mut self, i: usize, field_count: usize) -> FormAction {
         if i + 1 < field_count {
-            self.pending_focus = Some(i + 1);
+            self.pending_focus.set(Some(i + 1));
             FormAction::FocusNext
         } else {
-            self.pending_submit_focus = true;
+            self.pending_submit_focus.set(true);
             FormAction::Submit
         }
     }
 
     fn move_focus_to(&mut self, i: usize, _field_count: usize) {
-        self.pending_focus = Some(i);
+        self.pending_focus.set(Some(i));
     }
+
 
     fn cycle_select(&mut self, i: usize, field: &Field, delta: i32) {
         let current = self.field_values.get(i).cloned().unwrap_or_default();
