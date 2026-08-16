@@ -1,0 +1,24 @@
+[package]
+name = "bank-numpad-rs"
+version = "1.0.0"
+description = "银行小键盘业务练习系统 - Rust 原生版（egui）"
+authors = ["Ssslgend"]
+edition = "2021"
+
+[dependencies]
+eframe = "0.35"
+egui = "0.35"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+directories = "6"
+rand = "0.9"
+chrono = "0.4"
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true
+
+[[bin]]
+name = "bank-numpad-rs"
+path = "src/main.rs"

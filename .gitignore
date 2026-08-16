@@ -29,3 +29,4 @@ package-lock.json
 # Rust/Tauri build output
 target/
 src-tauri/target/
+rust-app/target/
