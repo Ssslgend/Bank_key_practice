@@ -49,9 +49,11 @@ pub struct BankApp {
     last_focused_field: usize,
     pending_focus: Option<usize>,
     pending_submit_focus: bool,
+    pending_code_focus: bool,
     // 计时
     session_start: Instant,
     exam_deadline: Option<Instant>,
+    exam_started_at: Option<Instant>,
     exam_score: u32,
     exam_max_score: u32,
     exam_results: Vec<Record>,
@@ -69,8 +71,8 @@ fn field_id(i: usize) -> egui::Id {
     egui::Id::new(("bank_field", i))
 }
 
-fn submit_btn_id() -> egui::Id {
-    egui::Id::new("bank_submit_btn")
+fn code_input_id() -> egui::Id {
+    egui::Id::new("bank_code_input")
 }
 
 impl BankApp {
@@ -98,8 +100,10 @@ impl BankApp {
             last_focused_field: 0,
             pending_focus: None,
             pending_submit_focus: false,
+            pending_code_focus: false,
             session_start: Instant::now(),
             exam_deadline: None,
+            exam_started_at: None,
             exam_score: 0,
             exam_max_score: 0,
             exam_results: Vec::new(),
@@ -211,6 +215,7 @@ impl BankApp {
             self.code_error = true;
             self.code_feedback = format!("代码错误，正确业务代码：{}", correct_code);
             self.code_input.clear();
+            self.pending_code_focus = true; // 答错清空后重新聚焦（对应前端）
             return;
         }
         self.code_unlocked = true;
@@ -371,6 +376,7 @@ impl BankApp {
         self.stop_exam_countdown();
         self.exam_deadline =
             Some(Instant::now() + std::time::Duration::from_secs((self.exam_minutes * 60) as u64));
+        self.exam_started_at = Some(Instant::now());
         self.exam_score = 0;
         self.exam_max_score = 0;
         self.exam_results.clear();
@@ -481,6 +487,10 @@ impl eframe::App for BankApp {
         }
         if let Some(i) = self.pending_focus.take() {
             ctx.memory_mut(|m| m.request_focus(field_id(i)));
+        }
+        if self.pending_code_focus {
+            self.pending_code_focus = false;
+            ctx.memory_mut(|m| m.request_focus(code_input_id()));
         }
 
         ctx.request_repaint_after(std::time::Duration::from_millis(250));
@@ -598,13 +608,33 @@ impl BankApp {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let resp = ui.add(
                         TextEdit::singleline(&mut self.code_input)
+                            .id(code_input_id())
                             .desired_width(180.0)
                             .hint_text("输入5位数字")
                             .font(egui::TextStyle::Monospace)
-                            .char_limit(5),
+                            .char_limit(5)
+                            .interactive(!self.code_unlocked),
                     );
+                    if resp.changed() {
+                        // 只允许数字（对应前端 input 过滤）
+                        let filtered: String = self
+                            .code_input
+                            .chars()
+                            .filter(|c| c.is_ascii_digit())
+                            .take(5)
+                            .collect();
+                        if filtered != self.code_input {
+                            self.code_input = filtered;
+                        }
+                    }
                     if resp.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                         self.check_code();
+                    }
+                    if self.mode == Mode::Exam {
+                        ui.add_space(8.0);
+                        if ui.button(RichText::new("提交本次练习").color(Color32::from_rgb(255, 217, 221))).clicked() {
+                            self.submit_exam();
+                        }
                     }
                 });
             });
@@ -616,11 +646,12 @@ impl BankApp {
 
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            ui.label(format!(
-                "第 {} / {} 题",
-                self.queue_index,
-                if self.mode == Mode::Exam { self.queue.len() } else { self.queue.len() }
-            ));
+            let number_text = if self.mode == Mode::Exam {
+                format!("第 {} / {} 题", self.queue_index, self.queue.len())
+            } else {
+                format!("第 {} 题", self.queue_index)
+            };
+            ui.label(number_text);
             ui.separator();
             ui.label(&question.category);
             ui.separator();
@@ -883,7 +914,10 @@ impl BankApp {
 
     fn ui_exam_summary(&mut self, ui: &mut egui::Ui) {
         ui.heading("考核结果");
-        let used = (self.exam_minutes * 60) as i64 - self.exam_time_left();
+        let used = self
+            .exam_started_at
+            .map(|t| t.elapsed().as_secs() as i64)
+            .unwrap_or(0);
         let correct_questions = self
             .exam_results
             .iter()

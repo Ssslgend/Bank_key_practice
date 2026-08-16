@@ -15,6 +15,7 @@ pub enum Mode {
 }
 
 impl Mode {
+    #[allow(dead_code)]
     pub fn from_str(s: &str) -> Mode {
         match s {
             "sequential" => Mode::Sequential,
@@ -25,6 +26,7 @@ impl Mode {
         }
     }
 
+    #[allow(dead_code)]
     pub fn as_str(&self) -> &'static str {
         match self {
             Mode::Random => "random",

@@ -36,6 +36,7 @@ pub struct Question {
 
 impl Question {
     /// 按值查找 reference 中第一个匹配的键（对应前端 resolveReferenceKey 的按值匹配）。
+    #[allow(dead_code)]
     pub fn find_reference_key(&self, value: &str) -> Option<&str> {
         self.reference
             .iter()
@@ -44,6 +45,7 @@ impl Question {
     }
 
     /// 该题的长数字字段数量（≥16 位纯数字）。
+    #[allow(dead_code)]
     pub fn long_digit_field_count(&self) -> usize {
         self.fields
             .iter()

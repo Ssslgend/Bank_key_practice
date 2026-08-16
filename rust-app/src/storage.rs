@@ -69,6 +69,7 @@ impl Storage {
         self.read_json(&self.wrong_path).unwrap_or_default()
     }
 
+    #[allow(dead_code)]
     pub fn save_wrong(&self, wrong: &HashMap<String, WrongInfo>) {
         self.ensure_dir();
         self.write_json(&self.wrong_path, wrong);
